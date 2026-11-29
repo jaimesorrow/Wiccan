@@ -383,4 +383,62 @@
     <string name="notification_permission_body">Permita as notificações para a prática diária opcional e o lembrete do fim do período de avaliação. Você pode desativá-las a qualquer momento em Configurações.</string>
     <string name="notification_permission_continue">Continuar</string>
     <string name="notification_permission_not_now">Agora não</string>
+
+    <!-- Planned User Experience Additions -->
+    <string name="settings_experiences_heading">Práticas e santuários</string>
+
+    <!-- Spell Crafting & Flow Mode -->
+    <string name="spellcraft_title">Criação de feitiços</string>
+    <string name="spellcraft_subtitle">Elabore trabalhos pessoais e correspondências</string>
+    <string name="spellcraft_card_header">Gravar um novo trabalho</string>
+    <string name="spellcraft_field_title">Título do feitiço</string>
+    <string name="spellcraft_field_intention">Intenção focada</string>
+    <string name="spellcraft_field_incantation">Palavras de poder e encantamento</string>
+    <string name="spellcraft_save_button">Salvar no Grimório pessoal</string>
+    <string name="spellcraft_flow_mode_title">Modo de fluxo ritual</string>
+    <string name="spellcraft_flow_mode_desc">Um cronômetro guiado e livre de distrações para um profundo foco ritual.</string>
+    <string name="spellcraft_flow_mode_button">Desbloquear modo de fluxo com assinatura</string>
+
+    <!-- My Cabinet -->
+    <string name="cabinet_title">Meu gabinete</string>
+    <string name="cabinet_subtitle">Ervas, cristais e recipientes sagrados</string>
+    <string name="cabinet_tab_herbs">Ervas</string>
+    <string name="cabinet_tab_crystals">Cristais</string>
+    <string name="cabinet_tab_vessels">Recipientes</string>
+    <string name="cabinet_item_rosemary">Alecrim (Salvia rosmarinus)</string>
+    <string name="cabinet_item_rosemary_lore">Historicamente associado à lembrança, energia solar e purificação.</string>
+    <string name="cabinet_item_lavender">Lavanda (Lavandula angustifolia)</string>
+    <string name="cabinet_item_lavender_lore">Tradições populares associam a lavanda à tranquilidade, sono repousante e paz suave.</string>
+    <string name="cabinet_item_mugwort">Artemísia (Artemisia vulgaris)</string>
+    <string name="cabinet_item_mugwort_lore">Tida no saber lunar como erva da bruxa de cerca e dos sonhos crepusculares.</string>
+    <string name="cabinet_item_sage">Sálvia branca (Salvia apiana)</string>
+    <string name="cabinet_item_sage_lore">Venerada em ritos indígenas e populares de limpeza; colha ou obtenha sempre com ética.</string>
+    <string name="cabinet_item_clear_quartz">Quartzo transparente</string>
+    <string name="cabinet_item_clear_quartz_lore">Reconhecido através dos séculos como símbolo de clareza, foco e iluminação.</string>
+    <string name="cabinet_item_amethyst">Ametista</string>
+    <string name="cabinet_item_amethyst_lore">Celebrada em tradições antigas por favorecer o discernimento calmo e a visão espiritual.</string>
+    <string name="cabinet_item_tourmaline">Turmalina negra</string>
+    <string name="cabinet_item_tourmaline_lore">Valorizada em rituais terrenos como emblema de aterramento e limites energéticos.</string>
+    <string name="cabinet_item_selenite">Selenita</string>
+    <string name="cabinet_item_selenite_lore">Nomeada em homenagem à deusa grega da lua Selene; evoca quietude e reflexão lunar.</string>
+    <string name="cabinet_item_athame">Athame ritual</string>
+    <string name="cabinet_item_athame_lore">Uma lâmina ritual tradicional usada para direcionar a energia pessoal, nunca para corte físico.</string>
+    <string name="cabinet_item_cauldron">Caldeirão de ferro fundido</string>
+    <string name="cabinet_item_cauldron_lore">Simboliza o ventre da criação, a transformação e as correspondências de água/terra.</string>
+    <string name="cabinet_item_chalice">Cálice prateado</string>
+    <string name="cabinet_item_chalice_lore">Associado à água, hospitalidade e brindes sagrados sob a lua cheia.</string>
+    <string name="cabinet_item_censer">Incensário de latão</string>
+    <string name="cabinet_item_censer_lore">Recipiente para incenso e resinas, representando o sopro de ar e a fumaça elemental.</string>
+
+    <!-- Coven & Community Altar -->
+    <string name="coven_title">O círculo do coven</string>
+    <string name="coven_subtitle">Altar compartilhado e intenções da comunidade global</string>
+    <string name="coven_focus_header">Foco global ativo</string>
+    <string name="coven_focus_current_title">Círculo de harmonia e equilíbrio da Terra</string>
+    <string name="coven_focus_current_desc">Praticantes de todo o mundo se unem em reflexão silenciosa para cura global, renovação pacífica e equilíbrio sazonal.</string>
+    <string name="coven_sparks_count">%1$d centelhas acesas no mundo</string>
+    <string name="coven_ignite_spark_button">Acenda sua centelha e defina sua intenção</string>
+    <string name="coven_spark_ignited">Sua centelha de intenção está acesa</string>
+    <string name="coven_privacy_title">Privacidade sagrada e anonimato</string>
+    <string name="coven_privacy_desc">A participação no altar do coven compartilha apenas contagens globais anônimas. Coordenadas exatas e identidades pessoais nunca são transmitidas.</string>
 </resources>

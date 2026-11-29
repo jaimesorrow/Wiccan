@@ -414,4 +414,62 @@
     <string name="notification_permission_body">Allow notifications for the optional daily practice and trial-ending reminder. You can turn them off anytime in Settings.</string>
     <string name="notification_permission_continue">Continue</string>
     <string name="notification_permission_not_now">Not now</string>
+
+    <!-- Planned User Experience Additions -->
+    <string name="settings_experiences_heading">Practices &amp; Sanctuaries</string>
+
+    <!-- Spell Crafting & Flow Mode -->
+    <string name="spellcraft_title">Spell Crafting</string>
+    <string name="spellcraft_subtitle">Draft personal workings and correspondences</string>
+    <string name="spellcraft_card_header">Etch a New Working</string>
+    <string name="spellcraft_field_title">Spell Title</string>
+    <string name="spellcraft_field_intention">Focused Intention</string>
+    <string name="spellcraft_field_incantation">Words of Power &amp; Incantation</string>
+    <string name="spellcraft_save_button">Save to Personal Grimoire</string>
+    <string name="spellcraft_flow_mode_title">Ritual Flow Mode</string>
+    <string name="spellcraft_flow_mode_desc">A guided, distraction-free timer and cadence for deep ritual focus.</string>
+    <string name="spellcraft_flow_mode_button">Unlock Flow Mode with Membership</string>
+
+    <!-- My Cabinet -->
+    <string name="cabinet_title">My Cabinet</string>
+    <string name="cabinet_subtitle">Herbs, crystals, and sacred vessels</string>
+    <string name="cabinet_tab_herbs">Herbs</string>
+    <string name="cabinet_tab_crystals">Crystals</string>
+    <string name="cabinet_tab_vessels">Vessels</string>
+    <string name="cabinet_item_rosemary">Rosemary (Salvia rosmarinus)</string>
+    <string name="cabinet_item_rosemary_lore">Historically associated with remembrance, solar energy, and purification.</string>
+    <string name="cabinet_item_lavender">Lavender (Lavandula angustifolia)</string>
+    <string name="cabinet_item_lavender_lore">Folk traditions associate lavender with tranquility, restful sleep, and gentle peace.</string>
+    <string name="cabinet_item_mugwort">Mugwort (Artemisia vulgaris)</string>
+    <string name="cabinet_item_mugwort_lore">Held in lunar lore as an herb of the hedge witch and twilight dreaming.</string>
+    <string name="cabinet_item_sage">White Sage (Salvia apiana)</string>
+    <string name="cabinet_item_sage_lore">Revered in indigenous and folk cleansing rites; always harvest or source ethically.</string>
+    <string name="cabinet_item_clear_quartz">Clear Quartz</string>
+    <string name="cabinet_item_clear_quartz_lore">Recognized across centuries as a symbol of clarity, focus, and illumination.</string>
+    <string name="cabinet_item_amethyst">Amethyst</string>
+    <string name="cabinet_item_amethyst_lore">Celebrated in ancient lore for fostering calm discernment and spiritual insight.</string>
+    <string name="cabinet_item_tourmaline">Black Tourmaline</string>
+    <string name="cabinet_item_tourmaline_lore">Valued in earthy rituals as an emblem of grounding and energetic boundaries.</string>
+    <string name="cabinet_item_selenite">Selenite</string>
+    <string name="cabinet_item_selenite_lore">Named after the Greek moon goddess Selene; evokes stillness and lunar reflection.</string>
+    <string name="cabinet_item_athame">Ritual Athame</string>
+    <string name="cabinet_item_athame_lore">A traditional ritual blade used to direct personal energy, never for physical cutting.</string>
+    <string name="cabinet_item_cauldron">Cast Iron Cauldron</string>
+    <string name="cabinet_item_cauldron_lore">Symbolizes the womb of creation, transformation, and water/earth correspondences.</string>
+    <string name="cabinet_item_chalice">Silvered Chalice</string>
+    <string name="cabinet_item_chalice_lore">Associated with water, hospitality, and sacred toasts under the full moon.</string>
+    <string name="cabinet_item_censer">Brass Censer</string>
+    <string name="cabinet_item_censer_lore">Vessel for incense and resins, representing the breath of air and elemental smoke.</string>
+
+    <!-- Coven & Community Altar -->
+    <string name="coven_title">The Coven Circle</string>
+    <string name="coven_subtitle">Shared altar &amp; global community intentions</string>
+    <string name="coven_focus_header">Active Global Focus</string>
+    <string name="coven_focus_current_title">Circle of Harmony &amp; Earth Balance</string>
+    <string name="coven_focus_current_desc">Practitioners worldwide unite in quiet reflection for global healing, peaceful renewal, and seasonal balance.</string>
+    <string name="coven_sparks_count">%1$d Sparks Ignited Worldwide</string>
+    <string name="coven_ignite_spark_button">Ignite Your Spark &amp; Set Intention</string>
+    <string name="coven_spark_ignited">Your Intention Spark is Lit</string>
+    <string name="coven_privacy_title">Sacred Privacy &amp; Anonymity</string>
+    <string name="coven_privacy_desc">Participation in the Coven altar shares only anonymous aggregate spark counts. Exact coordinates and personal identities are never broadcast.</string>
 </resources>

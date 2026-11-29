@@ -15,6 +15,9 @@ object WiccanDestinations {
     const val CONTENT_SAFETY = "legal/content-safety"
     const val POTION_SAFETY = "legal/potion-safety"
     const val ARCHIVE_DETAIL_ROUTE = "archive_detail/{$ARCHIVE_DETAIL_CONTENT_ID_ARG}"
+    const val SPELL_CRAFT = "spell_craft"
+    const val CABINET = "cabinet"
+    const val COVEN = "coven"
 
     fun startDestination(startOnPaywall: Boolean): String = if (startOnPaywall) PAYWALL else HOME
 

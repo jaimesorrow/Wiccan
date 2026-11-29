@@ -70,6 +70,9 @@ internal data class SettingsLinks(
     val onPrivacyClick: () -> Unit,
     val onContentSafetyClick: () -> Unit,
     val onPotionSafetyClick: () -> Unit,
+    val onSpellCraftClick: () -> Unit = {},
+    val onCabinetClick: () -> Unit = {},
+    val onCovenClick: () -> Unit = {},
 )
 
 /**
@@ -92,6 +95,15 @@ internal class WiccanNavScreens(
     val archiveDetail: @Composable (contentId: String, onBack: () -> Unit) -> Unit,
     val legalDocument: @Composable (documentId: LegalDocumentId, onBack: () -> Unit) -> Unit,
     val subscribe: @Composable (onBack: () -> Unit, onAccount: () -> Unit) -> Unit,
+    val spellCraft: @Composable (onBack: () -> Unit, onOpenPaywall: () -> Unit) -> Unit = { onBack, onOpenPaywall ->
+        com.jaimesorrow.wiccan.ui.spellcraft.SpellCraftScreen(onBack = onBack, onOpenPaywall = onOpenPaywall)
+    },
+    val cabinet: @Composable (onBack: () -> Unit) -> Unit = { onBack ->
+        com.jaimesorrow.wiccan.ui.cabinet.CabinetScreen(onBack = onBack)
+    },
+    val coven: @Composable (onBack: () -> Unit, onOpenPaywall: () -> Unit) -> Unit = { onBack, onOpenPaywall ->
+        com.jaimesorrow.wiccan.ui.coven.CovenScreen(onBack = onBack, onOpenPaywall = onOpenPaywall)
+    },
 )
 
 private fun productionScreens(settingsViewModel: SettingsViewModel) = WiccanNavScreens(
@@ -115,6 +127,9 @@ private fun productionScreens(settingsViewModel: SettingsViewModel) = WiccanNavS
             onPrivacyClick = links.onPrivacyClick,
             onContentSafetyClick = links.onContentSafetyClick,
             onPotionSafetyClick = links.onPotionSafetyClick,
+            onSpellCraftClick = links.onSpellCraftClick,
+            onCabinetClick = links.onCabinetClick,
+            onCovenClick = links.onCovenClick,
             privacyChoices = { AdPrivacyChoicesRow() },
         )
     },
@@ -125,6 +140,15 @@ private fun productionScreens(settingsViewModel: SettingsViewModel) = WiccanNavS
     },
     subscribe = { _, onAccount ->
         PaywallScreen(onAccountClick = onAccount)
+    },
+    spellCraft = { onBack, onOpenPaywall ->
+        com.jaimesorrow.wiccan.ui.spellcraft.SpellCraftScreen(onBack = onBack, onOpenPaywall = onOpenPaywall)
+    },
+    cabinet = { onBack ->
+        com.jaimesorrow.wiccan.ui.cabinet.CabinetScreen(onBack = onBack)
+    },
+    coven = { onBack, onOpenPaywall ->
+        com.jaimesorrow.wiccan.ui.coven.CovenScreen(onBack = onBack, onOpenPaywall = onOpenPaywall)
     },
 )
 
@@ -197,6 +221,9 @@ internal fun WiccanAppShellContent(
         onPrivacyClick = { navController.navigate(WiccanDestinations.PRIVACY) },
         onContentSafetyClick = { navController.navigate(WiccanDestinations.CONTENT_SAFETY) },
         onPotionSafetyClick = { navController.navigate(WiccanDestinations.POTION_SAFETY) },
+        onSpellCraftClick = { navController.navigate(WiccanDestinations.SPELL_CRAFT) },
+        onCabinetClick = { navController.navigate(WiccanDestinations.CABINET) },
+        onCovenClick = { navController.navigate(WiccanDestinations.COVEN) },
     )
 
     Scaffold(
@@ -254,6 +281,21 @@ internal fun WiccanAppShellContent(
             composable(WiccanDestinations.ARCHIVE_DETAIL_ROUTE) {
                 val contentId = requireNotNull(it.arguments?.getString(ARCHIVE_DETAIL_CONTENT_ID_ARG))
                 screens.archiveDetail(contentId) { navController.popBackStackIfPossible() }
+            }
+            composable(WiccanDestinations.SPELL_CRAFT) {
+                screens.spellCraft(
+                    { navController.popBackStackIfPossible() },
+                    ::openPaywall,
+                )
+            }
+            composable(WiccanDestinations.CABINET) {
+                screens.cabinet { navController.popBackStackIfPossible() }
+            }
+            composable(WiccanDestinations.COVEN) {
+                screens.coven(
+                    { navController.popBackStackIfPossible() },
+                    ::openPaywall,
+                )
             }
             listOf(
                 WiccanDestinations.TERMS to LegalDocumentId.TERMS,
