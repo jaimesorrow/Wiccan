@@ -13,6 +13,7 @@
     <string name="auth_begin_path">Begin your path.</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="auth_confirm_password">Confirm password</string>
+    <string name="default_web_client_id">773049423031-4u8g6b2tnhltneegekdets13000l02c5.apps.googleusercontent.com</string>
     <string name="auth_create_account">Create Account</string>
     <string name="auth_sign_in">Sign In</string>
     <string name="auth_have_account">Already have an account? Sign in</string>
@@ -95,6 +96,10 @@
     <string name="paywall_start_trial">Start My %1$d-Day Free Trial</string>
     <string name="paywall_continue_subscription">Continue to Subscription</string>
     <string name="paywall_restore">Already subscribed? Restore your subscription</string>
+    <string name="paywall_promo_toggle">Have a one-time Play promo code?</string>
+    <string name="paywall_promo_hint">Enter one-time code</string>
+    <string name="paywall_promo_redeem">Redeem</string>
+    <string name="paywall_promo_unavailable">Google Play redemption is unavailable on this device.</string>
     <string name="support_contact_message">Questions along your path? Contact customerservice@wiccan.app</string>
     <string name="subscription_check_title">Returning to your Grimoire</string>
     <string name="subscription_check_body">A moment beneath the moon while we confirm your access.</string>
