@@ -8,7 +8,6 @@ import { CONTENT_TYPES, isContentType } from "./types";
 import { originalIllustrationViolations } from "./originalIllustration";
 import { screenGeneratedCandidate } from "./generationOriginality";
 import type { GenerationInventoryRecord } from "./generationOriginality";
-
 export class DraftNotFoundError extends Error {}
 export class UnsafeContentError extends Error {}
 
@@ -35,7 +34,6 @@ function findSafetyViolations(content: StoredContent, sources: ContentSource[]):
   if (content.rightsReviewRequired === true) {
     violations.push("rights review is outstanding; clear rights or rewrite the content before publishing.");
   }
-
   // A potion mixes materials for the user to prepare or use directly, so
   // it always needs an explicit safety disclaimer - never left to the
   // LLM's discretion at the point content actually goes live.
