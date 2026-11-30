@@ -395,9 +395,26 @@
     <string name="spellcraft_field_intention">Intención enfocada</string>
     <string name="spellcraft_field_incantation">Palabras de poder e incantación</string>
     <string name="spellcraft_save_button">Guardar en el Grimorio personal</string>
+    <string name="spellcraft_map_title">Mapa esotérico del hechizo</string>
+    <string name="spellcraft_map_incantation">Incantación</string>
+    <string name="spellcraft_map_timing">Momento oportuno</string>
+    <string name="spellcraft_map_botanicals">Botánicos</string>
+    <string name="spellcraft_map_crystals">Cristales</string>
+    <string name="spellcraft_suggestions_header">Notas de amplificación de intención</string>
+    <string name="spellcraft_suggestion_botanical">Botánico: Lavanda seca para quietud y tranquilidad</string>
+    <string name="spellcraft_suggestion_crystal">Cristal: Amatista para discernimiento sereno</string>
+    <string name="spellcraft_suggestion_moon">Fase lunar: Gibosa creciente para reunir impulso</string>
     <string name="spellcraft_flow_mode_title">Modo de flujo ritual</string>
+    <string name="spellcraft_flow_mode_step">Paso II de IV: La intención (Activo)</string>
+    <string name="spellcraft_flow_mode_prompt">Sostén la piedra lunar cerca. Despeja tu mente de dudas y enfócate en tu respiración.</string>
+    <string name="spellcraft_flow_mode_timer">Temporizador de hechizo %1$s</string>
+    <string name="spellcraft_flow_mode_chant_detected">Canto hablado: Siguiendo forma de onda…</string>
+    <string name="spellcraft_flow_mode_previous">Anterior</string>
+    <string name="spellcraft_flow_mode_advance">Avanzar</string>
     <string name="spellcraft_flow_mode_desc">Un temporizador guiado y sin distracciones para un profundo enfoque ritual.</string>
     <string name="spellcraft_flow_mode_button">Desbloquear el modo de flujo con membresía</string>
+    <string name="spellcraft_enter_flow_mode">Entrar al modo de flujo ritual</string>
+    <string name="spellcraft_exit_flow_mode">Salir del modo de flujo</string>
 
     <!-- My Cabinet -->
     <string name="cabinet_title">Mi gabinete</string>
@@ -447,4 +464,11 @@
     <string name="coven_ambient_candle_toggle">Alternar ambiente de llama de vela</string>
     <string name="coven_globe_title">Presencia global en el altar</string>
     <string name="coven_globe_desc">Chispas doradas señalan a practicantes de todo el mundo presentes en el altar ahora mismo.</string>
+
+    <!-- 7.3 Coven Community Forum -->
+    <string name="coven_forum_title">Foro del círculo</string>
+    <string name="coven_forum_subtitle">Habla con afines bajo nombres velados del cónclave</string>
+    <string name="coven_forum_post_hint">Comparte una intención o reflexión con el círculo…</string>
+    <string name="coven_forum_post_button">Publicar en el círculo</string>
+    <string name="coven_forum_concealed_author">Buscador del cónclave · @%1$s</string>
 </resources>

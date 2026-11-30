@@ -426,9 +426,26 @@
     <string name="spellcraft_field_intention">Focused Intention</string>
     <string name="spellcraft_field_incantation">Words of Power &amp; Incantation</string>
     <string name="spellcraft_save_button">Save to Personal Grimoire</string>
+    <string name="spellcraft_map_title">Esoteric Spell Map</string>
+    <string name="spellcraft_map_incantation">Incantation</string>
+    <string name="spellcraft_map_timing">Timing</string>
+    <string name="spellcraft_map_botanicals">Botanicals</string>
+    <string name="spellcraft_map_crystals">Crystals</string>
+    <string name="spellcraft_suggestions_header">Intent Amplification Notes</string>
+    <string name="spellcraft_suggestion_botanical">Botanical: Dried Lavender for tranquil stillness</string>
+    <string name="spellcraft_suggestion_crystal">Crystal: Amethyst cluster for calm discernment</string>
+    <string name="spellcraft_suggestion_moon">Moon Phase: Waxing Gibbous for gathering momentum</string>
     <string name="spellcraft_flow_mode_title">Ritual Flow Mode</string>
+    <string name="spellcraft_flow_mode_step">Step II of IV: The Intention (Active)</string>
+    <string name="spellcraft_flow_mode_prompt">Hold the moonstone close. Clear your mind of doubt and center on your breath.</string>
+    <string name="spellcraft_flow_mode_timer">Spell Timer %1$s</string>
+    <string name="spellcraft_flow_mode_chant_detected">Spoken Chant: Tracking Voice Waveform…</string>
+    <string name="spellcraft_flow_mode_previous">Previous</string>
+    <string name="spellcraft_flow_mode_advance">Advance</string>
     <string name="spellcraft_flow_mode_desc">A guided, distraction-free timer and cadence for deep ritual focus.</string>
     <string name="spellcraft_flow_mode_button">Unlock Flow Mode with Membership</string>
+    <string name="spellcraft_enter_flow_mode">Enter Ritual Flow Mode</string>
+    <string name="spellcraft_exit_flow_mode">Exit Flow Mode</string>
 
     <!-- My Cabinet -->
     <string name="cabinet_title">My Cabinet</string>
@@ -478,4 +495,11 @@
     <string name="coven_ambient_candle_toggle">Toggle Candle Flame Ambience</string>
     <string name="coven_globe_title">Global Altar Presence</string>
     <string name="coven_globe_desc">Golden sparks mark practitioners across the globe holding space at the altar right now.</string>
+
+    <!-- 7.3 Coven Community Forum -->
+    <string name="coven_forum_title">Circle Forum</string>
+    <string name="coven_forum_subtitle">Speak with kin under concealed coven names</string>
+    <string name="coven_forum_post_hint">Share an intention or reflection with the circle…</string>
+    <string name="coven_forum_post_button">Post to Circle</string>
+    <string name="coven_forum_concealed_author">Coven Seeker · @%1$s</string>
 </resources>
