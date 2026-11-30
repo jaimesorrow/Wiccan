@@ -71,6 +71,14 @@ is demonstrably food-safe.
   reflection, optional practice, optional safety note — and use
   restrained line-art for lesson artwork, never physical photography.
 
+## Correlated original artwork requirement
+
+- Every lesson, spell, and potion requires an original, unique artwork specification (`artworkPrompt`).
+- Visual style: authentic black-and-gold grimoire aesthetic (1024×1024 WebP format), restrained esoteric line-art.
+- Subject matter: inspired directly by the specific ritual actions, botanical ingredients, stones, and sacred vessels taught in the lesson.
+- Never use photorealism, modern artifacts, or generic stock art.
+- Each item must have its own unique visual composition without duplicate reuse across the library.
+
 ## Before calling a draft acceptable
 
 - Reads like the quality anchors in `docs/CONTENT_VOICE_AND_LESSON_STANDARD.md`
@@ -79,8 +87,10 @@ is demonstrably food-safe.
 - Every historical statement is qualified; every symbolic claim reads as
   symbolic, not literal.
 - A safety note is present if-and-only-if real risk is involved.
+- Correlated original artwork specification (`artworkPrompt`) is provided, detailing the lesson-specific ritual iconography in black-and-gold grimoire line-art.
 - If the schema needs a new field (e.g. `reflection`, `practice`), that's
   a deliberate migration across Kotlin domain models, Firestore mapping,
   Room, Cloud Functions types, generation, validation, and
   Archive/detail rendering — don't bury structured data inside `body`
   just to dodge the migration.
+
