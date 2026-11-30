@@ -650,3 +650,58 @@ export const deleteUserData = onCall(CALLABLE_OPTIONS, async (request) => {
     throw new HttpsError("internal", "Could not delete account data.");
   }
 });
+
+/**
+ * Callable: Idempotently joins an active community focus and sets an intention spark.
+ * Premium subscription and current policies required.
+ */
+export const joinCommunityFocusCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign-in is required to join the coven focus.");
+  }
+
+  const { joinCommunityFocus } = await import("./community/communityFocus");
+  const focusId = typeof request.data?.focusId === "string" ? request.data.focusId : "default_global_focus";
+  const coarseRegion = typeof request.data?.coarseRegion === "string" ? request.data.coarseRegion : undefined;
+
+  try {
+    return await joinCommunityFocus(uid, { focusId, coarseRegion }, getFirestore());
+  } catch (err) {
+    if ((err as Error).name === "SubscriptionRequiredError") {
+      throw new HttpsError("permission-denied", "An active membership is required to join the coven circle.");
+    }
+    if ((err as Error).name === "PolicyAcceptanceRequiredError") {
+      throw new HttpsError("failed-precondition", "Terms and privacy policies must be accepted.");
+    }
+    logger.error("joinCommunityFocus failed", { uid, error: (err as Error).message });
+    throw new HttpsError("internal", (err as Error).message);
+  }
+});
+
+/**
+ * Callable: Ephemeral presence heartbeat for the live coven altar.
+ * Returns aggregate anonymized spark positions for globe visualization without PII.
+ */
+export const heartbeatCommunityPresenceCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign-in is required for altar presence.");
+  }
+
+  const { heartbeatCommunityPresence } = await import("./community/communityPresence");
+  const focusId = typeof request.data?.focusId === "string" ? request.data.focusId : "default_global_focus";
+  const latFraction = typeof request.data?.latFraction === "number" ? request.data.latFraction : undefined;
+  const lngFraction = typeof request.data?.lngFraction === "number" ? request.data.lngFraction : undefined;
+
+  try {
+    return await heartbeatCommunityPresence(uid, { focusId, latFraction, lngFraction }, getFirestore());
+  } catch (err) {
+    if ((err as Error).name === "SubscriptionRequiredError") {
+      throw new HttpsError("permission-denied", "An active membership is required.");
+    }
+    logger.error("heartbeatCommunityPresence failed", { uid, error: (err as Error).message });
+    throw new HttpsError("internal", (err as Error).message);
+  }
+});
+

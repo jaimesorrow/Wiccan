@@ -472,4 +472,10 @@
     <string name="coven_spark_ignited">Your Intention Spark is Lit</string>
     <string name="coven_privacy_title">Sacred Privacy &amp; Anonymity</string>
     <string name="coven_privacy_desc">Participation in the Coven altar shares only anonymous aggregate spark counts. Exact coordinates and personal identities are never broadcast.</string>
+    <string name="coven_ambient_candle_title">Altar Candle Flame</string>
+    <string name="coven_ambient_candle_playing">Candle Ambient Sound Playing</string>
+    <string name="coven_ambient_candle_muted">Candle Ambient Sound Muted</string>
+    <string name="coven_ambient_candle_toggle">Toggle Candle Flame Ambience</string>
+    <string name="coven_globe_title">Global Altar Presence</string>
+    <string name="coven_globe_desc">Golden sparks mark practitioners across the globe holding space at the altar right now.</string>
 </resources>
