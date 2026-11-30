@@ -705,3 +705,52 @@ export const heartbeatCommunityPresenceCallable = onCall(CALLABLE_OPTIONS, async
   }
 });
 
+/**
+ * Callable: Creates a community forum post using the author's concealed username.
+ */
+export const createForumPostCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign-in is required to post in the forum.");
+  }
+
+  const { createForumPost } = await import("./community/communityForum");
+  const message = typeof request.data?.message === "string" ? request.data.message : "";
+
+  try {
+    return await createForumPost(uid, { message }, getFirestore());
+  } catch (err) {
+    if ((err as Error).name === "SubscriptionRequiredError") {
+      throw new HttpsError("permission-denied", "An active membership is required to post in the forum.");
+    }
+    if ((err as Error).name === "EmptyPostMessageError" || (err as Error).name === "PostMessageTooLongError") {
+      throw new HttpsError("invalid-argument", (err as Error).message);
+    }
+    logger.error("createForumPost failed", { uid, error: (err as Error).message });
+    throw new HttpsError("internal", (err as Error).message);
+  }
+});
+
+/**
+ * Callable: Lists recent active forum posts.
+ */
+export const listActiveForumPostsCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign-in is required to view forum posts.");
+  }
+
+  const { listActiveForumPosts } = await import("./community/communityForum");
+
+  try {
+    return await listActiveForumPosts(uid, getFirestore());
+  } catch (err) {
+    if ((err as Error).name === "SubscriptionRequiredError") {
+      throw new HttpsError("permission-denied", "An active membership is required to view the forum.");
+    }
+    logger.error("listActiveForumPosts failed", { uid, error: (err as Error).message });
+    throw new HttpsError("internal", (err as Error).message);
+  }
+});
+
+
