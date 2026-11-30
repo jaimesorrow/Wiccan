@@ -255,6 +255,9 @@ fun CovenScreen(
                     }
                 }
 
+                // 7.3 Community Forum Section (Concealed Username Identity)
+                CovenCommunityForumCard()
+
                 // Privacy Disclosure Card
                 Column(
                     modifier = Modifier
@@ -507,3 +510,133 @@ private fun InteractivePresenceGlobeCard(
         }
     }
 }
+
+data class ForumPostItem(
+    val id: String,
+    val authorUsername: String,
+    val message: String,
+    val timeAgo: String,
+)
+
+/**
+ * 7.3 Community Forum Card:
+ * Enables coven participants to share intentions and reflections under concealed usernames.
+ */
+@Composable
+private fun CovenCommunityForumCard(modifier: Modifier = Modifier) {
+    var newPostText by remember { mutableStateOf("") }
+    val samplePosts = remember {
+        mutableListOf(
+            ForumPostItem("1", "moonweaver_9", "Lighting white candles tonight for gentle clarity and guidance across the circle.", "12m ago"),
+            ForumPostItem("2", "sage_herbalist", "Harvested fresh mugwort under the twilight sky. Sending peace to all.", "45m ago"),
+            ForumPostItem("3", "star_wanderer", "Holding space at the altar for balance and seasonal transitions.", "2h ago"),
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                color = WiccanPaletteColors.Grimoire.Surface,
+                shape = RoundedCornerShape(8.dp),
+            )
+            .border(
+                width = 1.dp,
+                color = WiccanPaletteColors.Grimoire.Border,
+                shape = RoundedCornerShape(8.dp),
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.coven_forum_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = WiccanPaletteColors.Grimoire.Gold,
+        )
+
+        Text(
+            text = stringResource(R.string.coven_forum_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = WiccanPaletteColors.Grimoire.Muted,
+        )
+
+        // Post input
+        androidx.compose.material3.OutlinedTextField(
+            value = newPostText,
+            onValueChange = { newPostText = it },
+            placeholder = { Text(stringResource(R.string.coven_forum_post_hint), color = WiccanPaletteColors.Grimoire.Muted) },
+            modifier = Modifier.fillMaxWidth().testTag("coven-forum-input"),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = WiccanPaletteColors.Grimoire.Gold,
+                unfocusedBorderColor = WiccanPaletteColors.Grimoire.Border,
+                focusedTextColor = WiccanPaletteColors.Grimoire.Gold,
+                unfocusedTextColor = WiccanPaletteColors.Grimoire.Gold,
+            ),
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.End)
+                .background(
+                    color = WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(6.dp),
+                )
+                .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(6.dp))
+                .clickable {
+                    if (newPostText.isNotBlank()) {
+                        samplePosts.add(0, ForumPostItem(System.currentTimeMillis().toString(), "mystic_seeker", newPostText.trim(), "Just now"))
+                        newPostText = ""
+                    }
+                }
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .testTag("coven-forum-post-button"),
+        ) {
+            Text(
+                text = stringResource(R.string.coven_forum_post_button),
+                color = WiccanPaletteColors.Grimoire.Gold,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // Posts list
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            samplePosts.forEach { post ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(6.dp),
+                        )
+                        .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.coven_forum_concealed_author, post.authorUsername),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = WiccanPaletteColors.Grimoire.Gold,
+                        )
+                        Text(
+                            text = post.timeAgo,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = WiccanPaletteColors.Grimoire.Muted.copy(alpha = 0.7f),
+                        )
+                    }
+                    Text(
+                        text = post.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WiccanPaletteColors.Grimoire.Text,
+                    )
+                }
+            }
+        }
+    }
+}
+

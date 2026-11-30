@@ -395,9 +395,26 @@
     <string name="spellcraft_field_intention">Intenção focada</string>
     <string name="spellcraft_field_incantation">Palavras de poder e encantamento</string>
     <string name="spellcraft_save_button">Salvar no Grimório pessoal</string>
+    <string name="spellcraft_map_title">Mapa esotérico do feitiço</string>
+    <string name="spellcraft_map_incantation">Encantamento</string>
+    <string name="spellcraft_map_timing">Momento propício</string>
+    <string name="spellcraft_map_botanicals">Botânicos</string>
+    <string name="spellcraft_map_crystals">Cristais</string>
+    <string name="spellcraft_suggestions_header">Notas de amplificação de intenção</string>
+    <string name="spellcraft_suggestion_botanical">Botânico: Lavanda seca para serenidade e calma</string>
+    <string name="spellcraft_suggestion_crystal">Cristal: Ametista para discernimento calmo</string>
+    <string name="spellcraft_suggestion_moon">Fase lunar: Gibosa crescente para reunir ímpeto</string>
     <string name="spellcraft_flow_mode_title">Modo de fluxo ritual</string>
+    <string name="spellcraft_flow_mode_step">Etapa II de IV: A intenção (Ativo)</string>
+    <string name="spellcraft_flow_mode_prompt">Segure a pedra da lua perto. Limpe sua mente de dúvidas e concentre-se na respiração.</string>
+    <string name="spellcraft_flow_mode_timer">Cronômetro do feitiço %1$s</string>
+    <string name="spellcraft_flow_mode_chant_detected">Canto falado: Rastreando forma de onda…</string>
+    <string name="spellcraft_flow_mode_previous">Anterior</string>
+    <string name="spellcraft_flow_mode_advance">Avançar</string>
     <string name="spellcraft_flow_mode_desc">Um cronômetro guiado e livre de distrações para um profundo foco ritual.</string>
     <string name="spellcraft_flow_mode_button">Desbloquear modo de fluxo com assinatura</string>
+    <string name="spellcraft_enter_flow_mode">Entrar no modo de fluxo ritual</string>
+    <string name="spellcraft_exit_flow_mode">Sair do modo de fluxo</string>
 
     <!-- My Cabinet -->
     <string name="cabinet_title">Meu gabinete</string>
@@ -447,4 +464,11 @@
     <string name="coven_ambient_candle_toggle">Alternar ambiente de chama de vela</string>
     <string name="coven_globe_title">Presença global no altar</string>
     <string name="coven_globe_desc">Centelhas douradas marcam praticantes em todo o mundo presentes no altar agora mesmo.</string>
+
+    <!-- 7.3 Coven Community Forum -->
+    <string name="coven_forum_title">Fórum do círculo</string>
+    <string name="coven_forum_subtitle">Converse com afins sob nomes velados do coven</string>
+    <string name="coven_forum_post_hint">Compartilhe uma intenção ou reflexão com o círculo…</string>
+    <string name="coven_forum_post_button">Publicar no círculo</string>
+    <string name="coven_forum_concealed_author">Buscador do coven · @%1$s</string>
 </resources>
