@@ -441,4 +441,10 @@
     <string name="coven_spark_ignited">Sua centelha de intenção está acesa</string>
     <string name="coven_privacy_title">Privacidade sagrada e anonimato</string>
     <string name="coven_privacy_desc">A participação no altar do coven compartilha apenas contagens globais anônimas. Coordenadas exatas e identidades pessoais nunca são transmitidas.</string>
+    <string name="coven_ambient_candle_title">Chama da vela do altar</string>
+    <string name="coven_ambient_candle_playing">Som ambiente de vela em reprodução</string>
+    <string name="coven_ambient_candle_muted">Som ambiente de vela silenciado</string>
+    <string name="coven_ambient_candle_toggle">Alternar ambiente de chama de vela</string>
+    <string name="coven_globe_title">Presença global no altar</string>
+    <string name="coven_globe_desc">Centelhas douradas marcam praticantes em todo o mundo presentes no altar agora mesmo.</string>
 </resources>
