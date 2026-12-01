@@ -125,5 +125,42 @@ service cloud.firestore {
       allow get: if request.auth != null;
       allow list, write: if false;
     }
+
+    // Community focus documents: readable by subscribed users; all writes go through Admin SDK callables.
+    match /communityFocus/{focusId} {
+      allow get: if request.auth != null && hasSubscription() && resource.data.status == 'active';
+      allow list: if false;
+      allow write: if false;
+    }
+    match /communityFocus/{focusId}/participants/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid && hasSubscription();
+      allow write: if false;
+    }
+
+    // Ephemeral community presence and aggregate activity.
+    // Client mutations are strictly default-denied; all updates go through Admin SDK callables.
+    match /communityPresence/{uid} {
+      allow read, write: if false;
+    }
+    match /communityActivity/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Community forum, moderation, and reporting collections: default-deny client direct writes.
+    match /forumPosts/{postId} {
+      allow read, write: if false;
+    }
+    match /forumPosts/{postId}/replies/{replyId} {
+      allow read, write: if false;
+    }
+    match /users/{uid}/blockedUsers/{blockedUid} {
+      allow read, write: if false;
+    }
+    match /contentReports/{reportId} {
+      allow read, write: if false;
+    }
+    match /moderationActions/{actionId} {
+      allow read, write: if false;
+    }
   }
 }
