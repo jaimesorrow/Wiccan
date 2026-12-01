@@ -29,6 +29,7 @@ const GeneratedDraftSchema = z.object({
   application: z.string().trim().min(1),
   correspondences: z.array(z.string().trim().min(1)),
   adaptationNotes: z.array(z.string().trim().min(1)),
+  artworkPrompt: z.string().trim().min(1).optional(),
 });
 
 function buildPrompt(request: DraftGenerationRequest): string {
@@ -106,6 +107,7 @@ FORMAT
 - requiresPotionDisclosure: true for potion, tea, bath, oil, spray, jar and
   skin-contact preparations, regardless of billing tier or content type.
 - durationMinutes: null unless a defensible modern estimate can be labeled.
+- artworkPrompt: a detailed, evocative image generation prompt for an original 1024×1024 black-and-gold grimoire illustration inspired directly by this specific lesson's documented ritual elements, botanicals, crystals, or vessels. Restrained esoteric line-art aesthetic; strictly no photorealism, no modern artifacts, and no generic stock art.
 
 SAFETY AND INTEGRITY
 Keep practices self-directed or consent-based and favor non-ingestible work.

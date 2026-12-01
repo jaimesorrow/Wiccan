@@ -85,6 +85,9 @@ fun SettingsScreen(
     onPrivacyClick: () -> Unit = {},
     onContentSafetyClick: () -> Unit = {},
     onPotionSafetyClick: () -> Unit = {},
+    onSpellCraftClick: () -> Unit = {},
+    onCabinetClick: () -> Unit = {},
+    onCovenClick: () -> Unit = {},
     // Ad "Privacy choices" entry (UMP); production wires AdPrivacyChoicesRow.
     privacyChoices: @Composable () -> Unit = {},
 ) {
@@ -266,6 +269,27 @@ fun SettingsScreen(
                 }
 
                 if (!accountOnly) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    GrimoireSectionHeader(title = stringResource(R.string.settings_experiences_heading))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    GrimoirePlainOutlineButton(
+                        text = stringResource(R.string.spellcraft_title),
+                        onClick = onSpellCraftClick,
+                        modifier = Modifier.fillMaxWidth().testTag("settings-nav-spellcraft"),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    GrimoirePlainOutlineButton(
+                        text = stringResource(R.string.cabinet_title),
+                        onClick = onCabinetClick,
+                        modifier = Modifier.fillMaxWidth().testTag("settings-nav-cabinet"),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    GrimoirePlainOutlineButton(
+                        text = stringResource(R.string.coven_title),
+                        onClick = onCovenClick,
+                        modifier = Modifier.fillMaxWidth().testTag("settings-nav-coven"),
+                    )
+
                     Spacer(modifier = Modifier.height(24.dp))
                     Row(
                         modifier = Modifier

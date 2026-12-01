@@ -31,7 +31,30 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "tier", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "communityPresence",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "focusId", "order": "ASCENDING" },
+        { "fieldPath": "expiresAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "forumPosts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "communityPresence",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
 }

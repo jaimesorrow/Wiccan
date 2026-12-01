@@ -50,6 +50,7 @@ export interface PracticalLessonFields {
   adaptationNotes?: string[];
   sourceTradition?: string;
   sourcePassageId?: string;
+  artworkPrompt?: string | null;
   practicalReview?: PracticalReview;
   /** Additive alias used by the revised schema; legacy `status` remains authoritative during migration. */
   contentStatus?: "draft" | "published";
