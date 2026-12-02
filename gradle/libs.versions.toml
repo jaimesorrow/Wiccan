@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.5.0-RC2"
 compose-plugin = "2.5.0-RC2"
-ksp = "2.3.3"
+ksp = "2.3.14"
 coreKtx = "1.19.1"
 coreSplashscreen = "1.2.0"
 lifecycle = "2.11.0"
