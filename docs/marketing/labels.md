@@ -11,8 +11,8 @@ Assets in `hosting/assets/screens/` are 1080px-wide WebP plus PNG fallback (`sit
 | `site-shot-spellcraft-map` | Settings → Spell Crafting, esoteric spell map diagram and spell card |
 | `site-shot-ritual-flow` | Ritual Flow Mode active (step timer, moon overlay, chant waveform) |
 | `site-shot-cabinet` | My Cabinet with shelf items visible |
-| `site-shot-coven-forum` | Coven screen scrolled to community forum posts (compose field unfocused, no keyboard) |
-| `site-shot-coven-globe` | Coven presence globe centered in the viewport (altar card scrolled off-screen) |
+| `site-shot-coven-forum` | Coven forum with at least one full sample post body visible; compose field unfocused (no keyboard) |
+| `site-shot-coven-globe` | Coven presence globe centered with the live candle altar card fully scrolled off-screen |
 | `site-shot-coven-altar-audio` | Live candle altar card with ambient sound toggle enabled (playing state) |
 
-**Reshoot (2026-12-02):** The first Coven captures shared the same frame (compose keyboard open on the forum field; globe and altar looked identical). These three assets were recaptured on the Pixel 6 API 34 emulator with Firebase emulators and status-bar demo mode (**9:41**).
+**Reshoot (2026-12-02):** The first Coven captures shared the same frame (compose keyboard open on the forum field; globe and altar looked identical). All three Coven assets were recaptured once; **2026-12-03** updated **`site-shot-coven-globe`** (altar fully off-screen) and **`site-shot-coven-forum`** (full post body visible, no keyboard) on the Pixel 6 API 34 emulator with Firebase emulators and status-bar demo mode (**9:41**).
