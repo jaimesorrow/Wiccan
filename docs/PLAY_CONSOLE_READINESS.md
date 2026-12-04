@@ -205,10 +205,10 @@ Placement is intentionally layered:
 | Paywall | Terms and Privacy sit beside the localized recurring price and renewal/cancellation disclosure. |
 | Settings | Permanent access to Terms, Privacy, Content & Safety, support, subscription management, and account deletion. |
 
-Android and Functions policy constants are synchronized (`TERMS = 7`, `PRIVACY = 8` in
+Android and Functions policy constants are synchronized (`TERMS = 7`, `PRIVACY = 9` in
 `PolicyVersions`, `functions/src/policyVersions.ts`, and `firestore.rules`); any
-future material change (such as adding Coven UGC disclosure prose) must bump
-these versions and `hosting/` pages together in a coordinated PR.
+future material change must bump these versions and `hosting/` pages together in a
+coordinated PR.
 
 ## Subscription compliance
 

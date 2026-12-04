@@ -169,9 +169,9 @@ async function main() {
   // Emulator-only fixture: the profile document onUserCreated writes in
   // production. The Auth trigger does not fire in this emulator run.
   await db.collection("users").doc(uid).set({ tier: "free" }, { merge: true });
-  const staleTerms = await call("acceptTerms", token, { termsVersion: 6, privacyVersion: 8 });
+  const staleTerms = await call("acceptTerms", token, { termsVersion: 6, privacyVersion: 9 });
   ok("acceptTerms rejects an outdated version", staleTerms?.error?.status === "FAILED_PRECONDITION");
-  const terms = await call("acceptTerms", token, { termsVersion: 7, privacyVersion: 8 });
+  const terms = await call("acceptTerms", token, { termsVersion: 7, privacyVersion: 9 });
   ok("acceptTerms succeeds", !terms?.error, JSON.stringify(terms).slice(0, 200));
   ok("users/{uid} exists afterwards", (await db.collection("users").doc(uid).get()).exists);
 
@@ -346,7 +346,7 @@ async function main() {
     tier: "premium",
     subscriptionExpiresAtMillis: Date.now() + 3_600_000,
     acceptedTermsVersion: 7,
-    acceptedPrivacyVersion: 8,
+    acceptedPrivacyVersion: 9,
     username: "sage_coven",
   }, { merge: true });
 
