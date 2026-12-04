@@ -905,6 +905,11 @@ main { padding-bottom: 40px; }
   text-align: center;
 }
 .roots-block h2 { margin-bottom: 16px; }
+.roots-block .attribution {
+  margin: 0.85em 0 0;
+  font-size: 0.9rem;
+  color: var(--gold);
+}
 
 @media (max-width: 900px) {
   .feature-showcase,
