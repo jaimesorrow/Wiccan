@@ -122,6 +122,30 @@ export class FirestoreAccountDeletionRepository implements AccountDeletionPort {
     const blockedSnap = await this.db.collection(USERS_COLLECTION).doc(uid).collection("blockedUsers").get();
     await this.deleteAll(blockedSnap.docs.map((doc) => doc.ref));
 
+    const reportsSnap = await this.db.collection("contentReports").where("reporterUid", "==", uid).get();
+    await this.deleteAll(reportsSnap.docs.map((doc) => doc.ref));
+
+    const focuses = await this.db.collection("communityFocus").get();
+    const participantSnaps = await Promise.all(
+      focuses.docs.map((focus) => focus.ref.collection("participants").doc(uid).get()),
+    );
+    await this.deleteAll(
+      focuses.docs.map((focus) => this.db.collection("communityActivity").doc(`${focus.id}_${uid}`)),
+    );
+    // Two writes per joined focus (delete participant + decrement count); stay under the 500-op batch cap.
+    const joined = participantSnaps.filter((snap) => snap.exists);
+    for (let offset = 0; offset < joined.length; offset += 200) {
+      const batch = this.db.batch();
+      joined.slice(offset, offset + 200).forEach((snap) => {
+        batch.delete(snap.ref);
+        const focusRef = snap.ref.parent.parent;
+        if (focusRef) {
+          batch.update(focusRef, { participantCount: FieldValue.increment(-1) });
+        }
+      });
+      await batch.commit();
+    }
+
     const authoredPosts = await this.db.collection("forumPosts").where("authorUid", "==", uid).get();
     if (!authoredPosts.empty) {
       for (let offset = 0; offset < authoredPosts.docs.length; offset += 400) {
@@ -131,6 +155,7 @@ export class FirestoreAccountDeletionRepository implements AccountDeletionPort {
             status: "deleted",
             authorUsername: "deleted_member",
             message: "[removed]",
+            authorUid: FieldValue.delete(),
             deletedAt: FieldValue.serverTimestamp(),
           });
         });

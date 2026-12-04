@@ -383,9 +383,13 @@ async function main() {
     JSON.stringify(forbiddenDelete).slice(0, 200));
 
   const ownDelete = await call("deleteOwnForumPostCallable", token, { postId });
-  ok("deleteOwnForumPostCallable soft-deletes own post",
-    ownDelete?.result?.deleted === true,
-    JSON.stringify(ownDelete).slice(0, 200));
+  const deletedOwnPost = await db.collection("forumPosts").doc(postId).get();
+  ok("deleteOwnForumPostCallable soft-deletes own post and clears its text",
+    ownDelete?.result?.deleted === true
+      && deletedOwnPost.get("status") === "deleted"
+      && deletedOwnPost.get("message") === "[removed]"
+      && deletedOwnPost.get("authorUsername") === "deleted_member",
+    JSON.stringify({ result: ownDelete, message: deletedOwnPost.get("message") }).slice(0, 200));
 
   // Re-establish presence and a fresh active post before deletion to verify deleteUserData community cleanup.
   await call("heartbeatCommunityPresenceCallable", token, {
@@ -394,6 +398,18 @@ async function main() {
     lngFraction: 0.2,
   });
   await db.collection("forumRateLimits").doc(uid).delete();
+  await db.collection("forumRateLimits").doc(secondUser.localId).delete();
+  const secondUserPost = await call("createForumPostCallable", secondUser.idToken, { message: "A post the departing user can report" });
+  const secondUserPostId = secondUserPost?.result?.id;
+  ok("second user creates a post for report-cleanup test", !!secondUserPostId, JSON.stringify(secondUserPost).slice(0, 200));
+  const departingReport = await call("reportCommunityContentCallable", token, {
+    targetId: secondUserPostId,
+    reason: "spam",
+    note: "Report that must be removed with the account",
+  });
+  ok("departing user files a content report", departingReport?.result?.reported === true,
+    JSON.stringify(departingReport).slice(0, 200));
+
   const secondPost = await call("createForumPostCallable", token, { message: "Post before deletion" });
   const secondPostId = secondPost?.result?.id;
   ok("creates fresh post for deletion scrub test", !!secondPostId, JSON.stringify(secondPost).slice(0, 200));
@@ -412,7 +428,18 @@ async function main() {
     !(await db.collection("forumRateLimits").doc(uid).get()).exists);
   const scrubbedPost = await db.collection("forumPosts").doc(secondPostId).get();
   ok("authored forumPosts are soft-deleted and anonymized on account deletion",
-    scrubbedPost.get("status") === "deleted" && scrubbedPost.get("authorUsername") === "deleted_member");
+    scrubbedPost.get("status") === "deleted"
+      && scrubbedPost.get("authorUsername") === "deleted_member"
+      && scrubbedPost.get("message") === "[removed]"
+      && scrubbedPost.get("authorUid") == null);
+  ok("coven participant record is removed on account deletion",
+    !(await db.collection("communityFocus").doc("default_global_focus").collection("participants").doc(uid).get()).exists);
+  ok("coven activity row is removed on account deletion",
+    !(await db.collection("communityActivity").doc(`default_global_focus_${uid}`).get()).exists);
+  ok("focus participantCount is decremented on account deletion",
+    (await db.collection("communityFocus").doc("default_global_focus").get()).get("participantCount") === 0);
+  ok("content reports filed by the user are removed on account deletion",
+    !(await db.collection("contentReports").doc(`forum_post_${secondUserPostId}_${uid}`).get()).exists);
 
   await call("deleteUserData", secondUser.idToken);
 

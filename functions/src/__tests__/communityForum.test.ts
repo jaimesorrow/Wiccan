@@ -140,26 +140,64 @@ describe("communityForum UGC safety & moderation unit tests", () => {
     expect("authorUid" in res.posts[0]).toBe(false);
   });
 
-  test("deleteOwnForumPost forbids deleting another user's post and soft-deletes own post", async () => {
+  test("deleteOwnForumPost forbids deleting another user's post and scrubs own post text", async () => {
     const updateMock = jest.fn();
-    let postOwner = "other-user";
+    let post = { authorUid: "other-user", status: "active", message: "Keep my words", authorUsername: "moonweaver", reportCount: 2 };
     const db = {
       collection: (col: string) => ({
         doc: () => (col === "users" ? userDocMock(activeUser) : { id: "post-1" }),
       }),
       runTransaction: async (cb: (tx: Transaction) => Promise<unknown>) =>
         cb({
-          get: async () => ({ exists: true, data: () => ({ authorUid: postOwner, status: "active" }) }),
+          get: async () => ({ exists: true, data: () => post }),
           update: updateMock,
         } as unknown as Transaction),
     } as unknown as Firestore;
 
     await expect(deleteOwnForumPost("u1", "post-1", db, now)).rejects.toThrow(ForbiddenPostActionError);
+    expect(updateMock).not.toHaveBeenCalled();
 
-    postOwner = "u1";
+    post = { ...post, authorUid: "u1" };
     const res = await deleteOwnForumPost("u1", "post-1", db, now);
     expect(res).toEqual({ deleted: true, postId: "post-1" });
-    expect(updateMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "deleted" }));
+    expect(updateMock).toHaveBeenCalledWith(expect.anything(), {
+      status: "deleted",
+      authorUsername: "deleted_member",
+      message: "[removed]",
+      deletedAt: Timestamp.fromMillis(now),
+    });
+    expect(updateMock.mock.calls[0][1]).not.toHaveProperty("reportCount");
+    expect(updateMock.mock.calls[0][1]).not.toHaveProperty("authorUid");
+  });
+
+  test("deleteOwnForumPost scrubs leftover text on an already-deleted post", async () => {
+    const updateMock = jest.fn();
+    const post = {
+      authorUid: "u1",
+      status: "deleted",
+      message: "Old text that should not remain",
+      authorUsername: "moonweaver",
+      reportCount: 1,
+      deletedAt: Timestamp.fromMillis(now - 1_000),
+    };
+    const db = {
+      collection: (col: string) => ({
+        doc: () => (col === "users" ? userDocMock(activeUser) : { id: "post-1" }),
+      }),
+      runTransaction: async (cb: (tx: Transaction) => Promise<unknown>) =>
+        cb({
+          get: async () => ({ exists: true, data: () => post }),
+          update: updateMock,
+        } as unknown as Transaction),
+    } as unknown as Firestore;
+
+    const res = await deleteOwnForumPost("u1", "post-1", db, now);
+    expect(res).toEqual({ deleted: true, postId: "post-1" });
+    expect(updateMock).toHaveBeenCalledWith(expect.anything(), {
+      status: "deleted",
+      authorUsername: "deleted_member",
+      message: "[removed]",
+    });
   });
 
   test("reportCommunityContent deduplicates reports and auto-quarantines at threshold 3", async () => {

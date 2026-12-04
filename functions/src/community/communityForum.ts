@@ -275,7 +275,9 @@ export async function listActiveForumPosts(
 }
 
 /**
- * Soft-deletes the caller's own forum post while preserving moderation/audit fields.
+ * Soft-deletes the caller's own forum post. The document stays so thread
+ * structure and moderation fields (reportCount, quarantine history) remain,
+ * but user-authored text and the displayed username are replaced with placeholders.
  */
 export async function deleteOwnForumPost(
   uid: string,
@@ -296,13 +298,20 @@ export async function deleteOwnForumPost(
     if (data?.authorUid !== uid) {
       throw new ForbiddenPostActionError();
     }
-    if (data?.status === "deleted") {
+    const alreadyDeleted = data?.status === "deleted";
+    const alreadyScrubbed = data?.message === "[removed]" && data?.authorUsername === "deleted_member";
+    if (alreadyDeleted && alreadyScrubbed) {
       return;
     }
-    tx.update(postRef, {
+    const update: Record<string, unknown> = {
       status: "deleted",
-      deletedAt: Timestamp.fromMillis(nowMillis),
-    });
+      authorUsername: "deleted_member",
+      message: "[removed]",
+    };
+    if (!alreadyDeleted) {
+      update.deletedAt = Timestamp.fromMillis(nowMillis);
+    }
+    tx.update(postRef, update);
   });
 
   return { deleted: true, postId };
