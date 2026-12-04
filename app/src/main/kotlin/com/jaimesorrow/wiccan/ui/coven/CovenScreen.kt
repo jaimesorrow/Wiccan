@@ -1,5 +1,6 @@
 package com.jaimesorrow.wiccan.ui.coven
 
+import android.text.format.DateUtils
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -22,33 +23,50 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jaimesorrow.wiccan.core.error.toUserMessage
+import com.jaimesorrow.wiccan.domain.model.AltarPresenceDot
+import com.jaimesorrow.wiccan.domain.model.CommunityActivityRecord
+import com.jaimesorrow.wiccan.domain.model.CommunityReportReason
+import com.jaimesorrow.wiccan.domain.model.ForumPostRecord
 import com.jaimesorrow.wiccan.ui.brand.WiccanEmblem
 import com.jaimesorrow.wiccan.ui.theme.GrimoireFloralBackdrop
 import com.jaimesorrow.wiccan.ui.theme.GrimoireOrnamentalDivider
@@ -57,246 +75,417 @@ import com.jaimesorrow.wiccan.ui.theme.WiccanPaletteColors
 import com.wiccan.app.R
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
-/** Coarse aggregate presence spark representation. Never stores exact coordinates. */
-data class AltarPresenceDot(
-    val baseLat: Float,
-    val baseLng: Float,
-)
-
-val DEFAULT_PRESENCE_SPARKS = listOf(
-    AltarPresenceDot(0.6f, 0.2f),
-    AltarPresenceDot(-0.4f, 0.8f),
-    AltarPresenceDot(0.3f, -0.6f),
-    AltarPresenceDot(-0.2f, -0.3f),
-    AltarPresenceDot(0.7f, 0.5f),
-    AltarPresenceDot(-0.5f, 0.1f),
-    AltarPresenceDot(0.1f, 0.9f),
-    AltarPresenceDot(0.4f, -0.8f),
-    AltarPresenceDot(-0.1f, 0.4f),
-    AltarPresenceDot(0.5f, -0.2f),
-)
+private const val PRESENCE_HEARTBEAT_INTERVAL_MS = 60_000L
 
 /**
  * Coven & Community Altar experience screen.
- * Displays active global intention focus, an interactive globe with glowing golden dots
- * of everyone currently looking at the altar, continuous candle burning sounds with user
- * toggle/mute controls and lifecycle cleanup, and intention ignition.
+ * Wired to live server-verified community focus, ephemeral presence heartbeats,
+ * lifecycle-managed ambient candle audio, and moderated Circle Forum callables.
  */
 @Composable
 fun CovenScreen(
     onBack: () -> Unit,
     onOpenPaywall: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: CovenViewModel = hiltViewModel(),
 ) {
-    MidnightGrimoireTheme {
-        var sparksCount by remember { mutableIntStateOf(108) }
-        var hasIgnited by remember { mutableStateOf(false) }
-        var isAudioPlaying by remember { mutableStateOf(false) }
-        val scrollState = rememberScrollState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-        // Continuous ambient audio player lifecycle handling:
-        // Safely pauses/releases on dispose so no audio leaks to the background.
-        DisposableEffect(Unit) {
-            onDispose {
-                isAudioPlaying = false
+    val audioPlayer = remember { AmbientCandleAudioPlayer() }
+    LaunchedEffect(state.isAudioPlaying) {
+        audioPlayer.setPlaying(state.isAudioPlaying)
+    }
+    LaunchedEffect(state.audioVolume) {
+        audioPlayer.setVolume(state.audioVolume)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            audioPlayer.release()
+            viewModel.onEvent(CovenUiEvent.LeavePresence)
+        }
+    }
+
+    LaunchedEffect(state.focusActive, state.subscriptionRequired) {
+        if (state.focusActive && !state.subscriptionRequired) {
+            while (true) {
+                delay(PRESENCE_HEARTBEAT_INTERVAL_MS)
+                viewModel.onEvent(CovenUiEvent.HeartbeatPresence)
             }
         }
+    }
 
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(WiccanPaletteColors.Grimoire.Background)
-                .testTag("coven-screen"),
-        ) {
-            GrimoireFloralBackdrop(Modifier.fillMaxSize())
+    CovenScreenContent(
+        state = state,
+        effects = viewModel.effects,
+        onEvent = viewModel::onEvent,
+        onBack = onBack,
+        onOpenPaywall = onOpenPaywall,
+        modifier = modifier,
+    )
+}
 
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 540.dp)
-                    .fillMaxSize()
-                    .align(Alignment.TopCenter)
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.back),
-                        color = WiccanPaletteColors.Grimoire.Gold,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier
-                            .clickable(onClick = onBack)
-                            .padding(8.dp)
-                            .testTag("coven-back-button"),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    WiccanEmblem(size = 32.dp)
+@Composable
+internal fun CovenScreenContent(
+    state: CovenUiState,
+    effects: Flow<CovenUiEffect> = emptyFlow(),
+    onEvent: (CovenUiEvent) -> Unit,
+    onBack: () -> Unit,
+    onOpenPaywall: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val resources = LocalResources.current
+    val snackbars = remember { SnackbarHostState() }
+
+    LaunchedEffect(effects) {
+        effects.collect { effect ->
+            when (effect) {
+                is CovenUiEffect.ShowError -> snackbars.showSnackbar(effect.error.toUserMessage(resources))
+                is CovenUiEffect.ShowMessage -> {
+                    val text = if (effect.arg != null) {
+                        resources.getString(effect.messageRes, effect.arg)
+                    } else {
+                        resources.getString(effect.messageRes)
+                    }
+                    snackbars.showSnackbar(text)
                 }
+            }
+        }
+    }
 
-                Text(
-                    text = stringResource(R.string.coven_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = WiccanPaletteColors.Grimoire.Gold,
-                )
+    MidnightGrimoireTheme {
+        val scrollState = rememberScrollState()
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = WiccanPaletteColors.Grimoire.Background,
+            snackbarHost = { SnackbarHost(snackbars) },
+        ) { insets ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(insets)
+                    .background(WiccanPaletteColors.Grimoire.Background)
+                    .testTag("coven-screen"),
+            ) {
+                GrimoireFloralBackdrop(Modifier.fillMaxSize())
 
-                Text(
-                    text = stringResource(R.string.coven_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = WiccanPaletteColors.Grimoire.Muted,
-                )
-
-                GrimoireOrnamentalDivider(modifier = Modifier.padding(horizontal = 8.dp))
-
-                // Live Altar Visual with Burning Candle & Ambient Sound Player
-                LiveCandleAltarCard(
-                    isPlaying = isAudioPlaying,
-                    onToggleAudio = { isAudioPlaying = !isAudioPlaying },
-                )
-
-                // Interactive Presence Globe with Glowing Golden Dots
-                InteractivePresenceGlobeCard(
-                    activeSparks = DEFAULT_PRESENCE_SPARKS,
-                )
-
-                // Active Global Focus Altar Card
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = WiccanPaletteColors.Grimoire.Surface,
-                            shape = RoundedCornerShape(8.dp),
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = WiccanPaletteColors.Grimoire.Border,
-                            shape = RoundedCornerShape(8.dp),
-                        )
-                        .padding(18.dp),
+                        .widthIn(max = 540.dp)
+                        .fillMaxSize()
+                        .align(Alignment.TopCenter)
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_back),
+                            color = WiccanPaletteColors.Grimoire.Gold,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clickable(onClick = onBack)
+                                .padding(8.dp)
+                                .testTag("coven-back-button"),
+                        )
+                        Spacer(Modifier.weight(1f))
+                        WiccanEmblem(size = 32.dp)
+                    }
+
                     Text(
-                        text = stringResource(R.string.coven_focus_header),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(R.string.coven_title),
+                        style = MaterialTheme.typography.headlineMedium,
                         color = WiccanPaletteColors.Grimoire.Gold,
                     )
 
                     Text(
-                        text = stringResource(R.string.coven_focus_current_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = WiccanPaletteColors.Grimoire.Gold,
-                    )
-
-                    Text(
-                        text = stringResource(R.string.coven_focus_current_desc),
+                        text = stringResource(R.string.coven_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = WiccanPaletteColors.Grimoire.Muted,
                     )
 
-                    // Aggregate Spark Counter
-                    Row(
-                        modifier = Modifier
-                            .background(
-                                color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(16.dp),
-                            )
-                            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(WiccanPaletteColors.Grimoire.Gold, CircleShape),
+                    GrimoireOrnamentalDivider(modifier = Modifier.padding(horizontal = 8.dp))
+
+                    if (state.subscriptionRequired) {
+                        SubscriptionRequiredCard(onOpenPaywall = onOpenPaywall)
+                    } else {
+                        LiveCandleAltarCard(
+                            isPlaying = state.isAudioPlaying,
+                            volume = state.audioVolume,
+                            onToggleAudio = { onEvent(CovenUiEvent.ToggleAudio) },
+                            onVolumeChange = { onEvent(CovenUiEvent.VolumeChanged(it)) },
                         )
-                        Text(
-                            text = stringResource(R.string.coven_sparks_count, sparksCount),
-                            color = WiccanPaletteColors.Grimoire.Gold,
-                            style = MaterialTheme.typography.labelMedium,
+
+                        InteractivePresenceGlobeCard(
+                            activeSparks = state.presenceDots,
+                            activePresenceCount = state.activePresenceCount,
+                            sampleCapped = state.presenceSampleCapped,
+                        )
+
+                        GlobalFocusAltarCard(
+                            isLoading = state.isLoading,
+                            focusActive = state.focusActive,
+                            focusTitle = state.focusTitle,
+                            focusSummary = state.focusSummary,
+                            sparksCount = state.sparksCount,
+                            hasIgnited = state.hasIgnited,
+                            isIgniting = state.isIgniting,
+                            recentActivity = state.recentActivity,
+                            hasError = state.error != null,
+                            onIgnite = { onEvent(CovenUiEvent.IgniteSpark) },
+                            onRetry = { onEvent(CovenUiEvent.Refresh) },
+                        )
+
+                        CovenCommunityForumCard(
+                            posts = state.forumPosts,
+                            hasMore = state.forumHasMore,
+                            isLoading = state.isForumLoading,
+                            isPosting = state.isPosting,
+                            newPostText = state.newPostText,
+                            onPostTextChange = { onEvent(CovenUiEvent.PostTextChanged(it)) },
+                            onSubmitPost = { onEvent(CovenUiEvent.SubmitPost) },
+                            onLoadMore = { onEvent(CovenUiEvent.LoadMorePosts) },
+                            onDeleteOwnPost = { onEvent(CovenUiEvent.DeleteOwnPost(it)) },
+                            onReportPost = { onEvent(CovenUiEvent.OpenReportDialog(it)) },
+                            onBlockPostAuthor = { onEvent(CovenUiEvent.OpenBlockDialog(it)) },
                         )
                     }
 
-                    Spacer(Modifier.height(4.dp))
-
-                    // Ignite Intention Action Button
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                color = if (hasIgnited) WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.3f)
-                                else WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(6.dp),
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (hasIgnited) WiccanPaletteColors.Grimoire.Border else WiccanPaletteColors.Grimoire.Gold,
-                                shape = RoundedCornerShape(6.dp),
-                            )
-                            .clickable(enabled = !hasIgnited) {
-                                hasIgnited = true
-                                sparksCount += 1
-                            }
-                            .padding(14.dp)
-                            .testTag("coven-ignite-spark-button"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (hasIgnited) stringResource(R.string.coven_spark_ignited)
-                            else stringResource(R.string.coven_ignite_spark_button),
-                            color = WiccanPaletteColors.Grimoire.Gold,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                    PrivacyDisclosureCard()
                 }
+            }
+        }
 
-                // 7.3 Community Forum Section (Concealed Username Identity)
-                CovenCommunityForumCard()
+        state.reportingPostId?.let { targetPostId ->
+            ReportPostDialog(
+                onSelectReason = { reason -> onEvent(CovenUiEvent.SubmitReport(targetPostId, reason)) },
+                onDismiss = { onEvent(CovenUiEvent.DismissReportDialog) },
+            )
+        }
 
-                // Privacy Disclosure Card
-                Column(
+        state.blockingPost?.let { postToBlock ->
+            AlertDialog(
+                onDismissRequest = { onEvent(CovenUiEvent.DismissBlockDialog) },
+                title = {
+                    Text(stringResource(R.string.coven_forum_block_confirm_title, postToBlock.authorUsername))
+                },
+                text = {
+                    Text(stringResource(R.string.coven_forum_block_confirm_body, postToBlock.authorUsername))
+                },
+                confirmButton = {
+                    TextButton(onClick = { onEvent(CovenUiEvent.ConfirmBlockAuthor(postToBlock.id)) }) {
+                        Text(stringResource(R.string.coven_forum_block_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { onEvent(CovenUiEvent.DismissBlockDialog) }) {
+                        Text(stringResource(R.string.settings_delete_cancel))
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubscriptionRequiredCard(onOpenPaywall: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(8.dp))
+            .padding(18.dp)
+            .testTag("coven-subscription-required"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.coven_subscription_required_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = WiccanPaletteColors.Grimoire.Gold,
+        )
+        Text(
+            text = stringResource(R.string.coven_subscription_required_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = WiccanPaletteColors.Grimoire.Muted,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
+                .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(6.dp))
+                .clickable(onClick = onOpenPaywall)
+                .padding(14.dp)
+                .testTag("coven-open-paywall-button"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.coven_subscription_open_paywall),
+                color = WiccanPaletteColors.Grimoire.Gold,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GlobalFocusAltarCard(
+    isLoading: Boolean,
+    focusActive: Boolean,
+    focusTitle: String,
+    focusSummary: String,
+    sparksCount: Int,
+    hasIgnited: Boolean,
+    isIgniting: Boolean,
+    recentActivity: List<CommunityActivityRecord>,
+    hasError: Boolean,
+    onIgnite: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
+            .padding(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.coven_focus_header),
+            style = MaterialTheme.typography.titleMedium,
+            color = WiccanPaletteColors.Grimoire.Gold,
+        )
+
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = WiccanPaletteColors.Grimoire.Gold,
+                modifier = Modifier.size(28.dp),
+            )
+        } else if (!focusActive) {
+            Text(
+                text = stringResource(R.string.coven_focus_inactive_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = WiccanPaletteColors.Grimoire.Gold,
+            )
+            Text(
+                text = stringResource(R.string.coven_focus_inactive_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = WiccanPaletteColors.Grimoire.Muted,
+            )
+            if (hasError) {
+                TextButton(onClick = onRetry) {
+                    Text(stringResource(R.string.coven_retry_button), color = WiccanPaletteColors.Grimoire.Gold)
+                }
+            }
+        } else {
+            Text(
+                text = focusTitle.ifBlank { stringResource(R.string.coven_focus_current_title) },
+                style = MaterialTheme.typography.headlineSmall,
+                color = WiccanPaletteColors.Grimoire.Gold,
+            )
+
+            Text(
+                text = focusSummary.ifBlank { stringResource(R.string.coven_focus_current_desc) },
+                style = MaterialTheme.typography.bodyMedium,
+                color = WiccanPaletteColors.Grimoire.Muted,
+            )
+
+            Row(
+                modifier = Modifier
+                    .background(
+                        color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = WiccanPaletteColors.Grimoire.Surface.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(6.dp),
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(6.dp),
-                        )
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                        .size(8.dp)
+                        .background(WiccanPaletteColors.Grimoire.Gold, CircleShape),
+                )
+                Text(
+                    text = stringResource(R.string.coven_sparks_count, sparksCount),
+                    color = WiccanPaletteColors.Grimoire.Gold,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.testTag("coven-sparks-count"),
+                )
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            val buttonBg = if (hasIgnited) {
+                WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.3f)
+            } else {
+                WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f)
+            }
+            val buttonBorder = if (hasIgnited) {
+                WiccanPaletteColors.Grimoire.Border
+            } else {
+                WiccanPaletteColors.Grimoire.Gold
+            }
+            val buttonLabel = if (hasIgnited) {
+                stringResource(R.string.coven_spark_ignited)
+            } else {
+                stringResource(R.string.coven_ignite_spark_button)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(color = buttonBg, shape = RoundedCornerShape(6.dp))
+                    .border(width = 1.dp, color = buttonBorder, shape = RoundedCornerShape(6.dp))
+                    .clickable(enabled = !hasIgnited && !isIgniting, onClick = onIgnite)
+                    .padding(14.dp)
+                    .testTag("coven-ignite-spark-button"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = buttonLabel,
+                    color = WiccanPaletteColors.Grimoire.Gold,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+
+            if (recentActivity.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.coven_privacy_title),
-                        style = MaterialTheme.typography.titleSmall,
+                        text = stringResource(R.string.coven_recent_activity_header),
+                        style = MaterialTheme.typography.labelMedium,
                         color = WiccanPaletteColors.Grimoire.Gold,
                     )
-                    Text(
-                        text = stringResource(R.string.coven_privacy_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WiccanPaletteColors.Grimoire.Muted,
-                    )
+                    recentActivity.take(5).forEach { item ->
+                        Text(
+                            text = stringResource(R.string.coven_activity_spark_ignited, item.username),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WiccanPaletteColors.Grimoire.Muted,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * Visual Altar Card featuring an animated glowing candle flame and ambient burning audio toggle.
- */
 @Composable
 private fun LiveCandleAltarCard(
     isPlaying: Boolean,
+    volume: Float,
     onToggleAudio: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "candle-flicker")
@@ -313,15 +502,8 @@ private fun LiveCandleAltarCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = WiccanPaletteColors.Grimoire.Surface,
-                shape = RoundedCornerShape(8.dp),
-            )
-            .border(
-                width = 1.dp,
-                color = WiccanPaletteColors.Grimoire.Border,
-                shape = RoundedCornerShape(8.dp),
-            )
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -332,22 +514,22 @@ private fun LiveCandleAltarCard(
             color = WiccanPaletteColors.Grimoire.Gold,
         )
 
-        // Candle flame canvas visual
         Box(
             modifier = Modifier
                 .size(100.dp)
-                .background(Color(0xFF120E0A), CircleShape)
+                .background(WiccanPaletteColors.Grimoire.Background, CircleShape)
                 .border(1.dp, WiccanPaletteColors.Grimoire.Border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
+            val haloColor = WiccanPaletteColors.Grimoire.Gold
+            val coreColor = WiccanPaletteColors.Grimoire.Text
             Canvas(modifier = Modifier.size(60.dp)) {
                 val center = Offset(size.width / 2, size.height / 2)
-                // Outer flame halo
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFFFFD54F).copy(alpha = 0.5f * flameScale),
-                            Color(0xFFFF9800).copy(alpha = 0.25f * flameScale),
+                            haloColor.copy(alpha = 0.55f * flameScale),
+                            haloColor.copy(alpha = 0.25f * flameScale),
                             Color.Transparent,
                         ),
                         center = center,
@@ -356,45 +538,68 @@ private fun LiveCandleAltarCard(
                     center = center,
                     radius = 28.dp.toPx() * flameScale,
                 )
-                // Inner golden candle core
                 drawCircle(
-                    color = Color(0xFFFFF9C4),
+                    color = coreColor,
                     center = center,
                     radius = 6.dp.toPx() * flameScale,
                 )
             }
         }
 
-        // Ambient sound toggle button
+        val toggleBg = if (isPlaying) {
+            WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.25f)
+        } else {
+            WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.2f)
+        }
+        val toggleLabel = if (isPlaying) {
+            stringResource(R.string.coven_ambient_candle_playing)
+        } else {
+            stringResource(R.string.coven_ambient_candle_muted)
+        }
+
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
-                .background(
-                    if (isPlaying) WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.25f)
-                    else WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.2f),
-                )
+                .background(toggleBg)
                 .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(6.dp))
                 .clickable(onClick = onToggleAudio)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .testTag("coven-audio-toggle"),
         ) {
             Text(
-                text = if (isPlaying) stringResource(R.string.coven_ambient_candle_playing)
-                else stringResource(R.string.coven_ambient_candle_muted),
+                text = toggleLabel,
                 color = WiccanPaletteColors.Grimoire.Gold,
                 style = MaterialTheme.typography.labelMedium,
             )
         }
+
+        if (isPlaying) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                Text(
+                    text = stringResource(R.string.coven_volume_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                )
+                Slider(
+                    value = volume,
+                    onValueChange = onVolumeChange,
+                    colors = SliderDefaults.colors(
+                        thumbColor = WiccanPaletteColors.Grimoire.Gold,
+                        activeTrackColor = WiccanPaletteColors.Grimoire.Gold,
+                        inactiveTrackColor = WiccanPaletteColors.Grimoire.Border,
+                    ),
+                    modifier = Modifier.testTag("coven-audio-volume"),
+                )
+            }
+        }
     }
 }
 
-/**
- * Interactive 3D celestial presence globe rendering coarse aggregate golden sparks
- * representing worldwide practitioners present at the altar simultaneously.
- */
 @Composable
 private fun InteractivePresenceGlobeCard(
     activeSparks: List<AltarPresenceDot>,
+    activePresenceCount: Int,
+    sampleCapped: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var rotationAngle by remember { mutableFloatStateOf(0f) }
@@ -412,15 +617,8 @@ private fun InteractivePresenceGlobeCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = WiccanPaletteColors.Grimoire.Surface,
-                shape = RoundedCornerShape(8.dp),
-            )
-            .border(
-                width = 1.dp,
-                color = WiccanPaletteColors.Grimoire.Border,
-                shape = RoundedCornerShape(8.dp),
-            )
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -437,7 +635,23 @@ private fun InteractivePresenceGlobeCard(
             color = WiccanPaletteColors.Grimoire.Muted,
         )
 
-        // Interactive rotatable globe canvas
+        val presenceLabel = when {
+            activePresenceCount <= 0 -> stringResource(R.string.coven_presence_empty)
+            sampleCapped -> stringResource(R.string.coven_presence_count_capped, activePresenceCount)
+            else -> stringResource(R.string.coven_presence_count, activePresenceCount)
+        }
+        Text(
+            text = presenceLabel,
+            style = MaterialTheme.typography.labelMedium,
+            color = WiccanPaletteColors.Grimoire.Gold,
+            modifier = Modifier.testTag("coven-presence-count"),
+        )
+
+        val sphereOuter = WiccanPaletteColors.Grimoire.Background
+        val sphereInner = WiccanPaletteColors.Grimoire.CardFill
+        val borderColor = WiccanPaletteColors.Grimoire.Border
+        val goldColor = WiccanPaletteColors.Grimoire.Gold
+
         Box(
             modifier = Modifier
                 .size(190.dp)
@@ -454,13 +668,9 @@ private fun InteractivePresenceGlobeCard(
                 val radius = size.minDimension / 2.2f
                 val center = Offset(size.width / 2, size.height / 2)
 
-                // Globe sphere gradient
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF1B1924),
-                            Color(0xFF0F0E14),
-                        ),
+                        colors = listOf(sphereInner, sphereOuter),
                         center = center,
                         radius = radius,
                     ),
@@ -468,39 +678,34 @@ private fun InteractivePresenceGlobeCard(
                     center = center,
                 )
 
-                // Globe meridian & latitude rings
                 drawCircle(
-                    color = WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.6f),
+                    color = borderColor.copy(alpha = 0.6f),
                     radius = radius,
                     center = center,
                     style = Stroke(width = 1.5f),
                 )
                 drawOval(
-                    color = WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.35f),
+                    color = borderColor.copy(alpha = 0.35f),
                     topLeft = Offset(center.x - radius, center.y - radius * 0.45f),
-                    size = androidx.compose.ui.geometry.Size(radius * 2, radius * 0.9f),
+                    size = Size(radius * 2, radius * 0.9f),
                     style = Stroke(width = 1f),
                 )
 
-                // Render golden dots projected on rotating sphere
                 activeSparks.forEach { spark ->
                     val angle = spark.baseLng + rotationAngle
                     val x = center.x + radius * cos(angle) * cos(spark.baseLat)
                     val y = center.y + radius * sin(spark.baseLat)
                     val depth = sin(angle)
 
-                    // Draw dots only when on visible hemisphere
                     if (depth >= -0.2f) {
                         val sparkAlpha = ((depth + 0.2f) / 1.2f) * pulseAlpha
-                        // Outer glowing aura
                         drawCircle(
-                            color = Color(0xFFFFD54F).copy(alpha = sparkAlpha * 0.5f),
+                            color = goldColor.copy(alpha = sparkAlpha * 0.45f),
                             radius = 7.dp.toPx(),
                             center = Offset(x, y),
                         )
-                        // Core golden dot
                         drawCircle(
-                            color = Color(0xFFFFE082).copy(alpha = sparkAlpha),
+                            color = goldColor.copy(alpha = sparkAlpha),
                             radius = 3.dp.toPx(),
                             center = Offset(x, y),
                         )
@@ -511,40 +716,26 @@ private fun InteractivePresenceGlobeCard(
     }
 }
 
-data class ForumPostItem(
-    val id: String,
-    val authorUsername: String,
-    val message: String,
-    val timeAgo: String,
-)
-
-/**
- * 7.3 Community Forum Card:
- * Enables coven participants to share intentions and reflections under concealed usernames.
- */
 @Composable
-private fun CovenCommunityForumCard(modifier: Modifier = Modifier) {
-    var newPostText by remember { mutableStateOf("") }
-    val samplePosts = remember {
-        mutableListOf(
-            ForumPostItem("1", "moonweaver_9", "Lighting white candles tonight for gentle clarity and guidance across the circle.", "12m ago"),
-            ForumPostItem("2", "sage_herbalist", "Harvested fresh mugwort under the twilight sky. Sending peace to all.", "45m ago"),
-            ForumPostItem("3", "star_wanderer", "Holding space at the altar for balance and seasonal transitions.", "2h ago"),
-        )
-    }
-
+private fun CovenCommunityForumCard(
+    posts: List<ForumPostRecord>,
+    hasMore: Boolean,
+    isLoading: Boolean,
+    isPosting: Boolean,
+    newPostText: String,
+    onPostTextChange: (String) -> Unit,
+    onSubmitPost: () -> Unit,
+    onLoadMore: () -> Unit,
+    onDeleteOwnPost: (String) -> Unit,
+    onReportPost: (String) -> Unit,
+    onBlockPostAuthor: (ForumPostRecord) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = WiccanPaletteColors.Grimoire.Surface,
-                shape = RoundedCornerShape(8.dp),
-            )
-            .border(
-                width = 1.dp,
-                color = WiccanPaletteColors.Grimoire.Border,
-                shape = RoundedCornerShape(8.dp),
-            )
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -560,13 +751,17 @@ private fun CovenCommunityForumCard(modifier: Modifier = Modifier) {
             color = WiccanPaletteColors.Grimoire.Muted,
         )
 
-        // Post input
-        androidx.compose.material3.OutlinedTextField(
+        OutlinedTextField(
             value = newPostText,
-            onValueChange = { newPostText = it },
-            placeholder = { Text(stringResource(R.string.coven_forum_post_hint), color = WiccanPaletteColors.Grimoire.Muted) },
+            onValueChange = onPostTextChange,
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.coven_forum_post_hint),
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                )
+            },
             modifier = Modifier.fillMaxWidth().testTag("coven-forum-input"),
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = WiccanPaletteColors.Grimoire.Gold,
                 unfocusedBorderColor = WiccanPaletteColors.Grimoire.Border,
                 focusedTextColor = WiccanPaletteColors.Grimoire.Gold,
@@ -577,17 +772,9 @@ private fun CovenCommunityForumCard(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.End)
-                .background(
-                    color = WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(6.dp),
-                )
+                .background(WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
                 .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(6.dp))
-                .clickable {
-                    if (newPostText.isNotBlank()) {
-                        samplePosts.add(0, ForumPostItem(System.currentTimeMillis().toString(), "mystic_seeker", newPostText.trim(), "Just now"))
-                        newPostText = ""
-                    }
-                }
+                .clickable(enabled = !isPosting && newPostText.isNotBlank(), onClick = onSubmitPost)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .testTag("coven-forum-post-button"),
         ) {
@@ -600,39 +787,41 @@ private fun CovenCommunityForumCard(modifier: Modifier = Modifier) {
 
         Spacer(Modifier.height(4.dp))
 
-        // Posts list
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            samplePosts.forEach { post ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(6.dp),
-                        )
-                        .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+        if (isLoading && posts.isEmpty()) {
+            Text(
+                text = stringResource(R.string.coven_forum_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = WiccanPaletteColors.Grimoire.Muted,
+            )
+        } else if (posts.isEmpty()) {
+            Text(
+                text = stringResource(R.string.coven_forum_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = WiccanPaletteColors.Grimoire.Muted,
+                modifier = Modifier.testTag("coven-forum-empty"),
+            )
+        } else {
+            val justNowLabel = stringResource(R.string.coven_just_now)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                posts.forEach { post ->
+                    ForumPostCard(
+                        post = post,
+                        justNowLabel = justNowLabel,
+                        onDeleteOwnPost = { onDeleteOwnPost(post.id) },
+                        onReportPost = { onReportPost(post.id) },
+                        onBlockAuthor = { onBlockPostAuthor(post) },
+                    )
+                }
+            }
+            if (hasMore) {
+                TextButton(
+                    onClick = onLoadMore,
+                    enabled = !isLoading,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.coven_forum_concealed_author, post.authorUsername),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = WiccanPaletteColors.Grimoire.Gold,
-                        )
-                        Text(
-                            text = post.timeAgo,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = WiccanPaletteColors.Grimoire.Muted.copy(alpha = 0.7f),
-                        )
-                    }
                     Text(
-                        text = post.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WiccanPaletteColors.Grimoire.Text,
+                        text = stringResource(R.string.coven_forum_load_more),
+                        color = WiccanPaletteColors.Grimoire.Gold,
                     )
                 }
             }
@@ -640,3 +829,156 @@ private fun CovenCommunityForumCard(modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun ForumPostCard(
+    post: ForumPostRecord,
+    justNowLabel: String,
+    onDeleteOwnPost: () -> Unit,
+    onReportPost: () -> Unit,
+    onBlockAuthor: () -> Unit,
+) {
+    val relativeTime = remember(post.createdAtMillis, justNowLabel) {
+        val now = System.currentTimeMillis()
+        if (post.createdAtMillis <= 0L || (now - post.createdAtMillis) < 60_000L) {
+            justNowLabel
+        } else {
+            DateUtils.getRelativeTimeSpanString(
+                post.createdAtMillis,
+                now,
+                DateUtils.MINUTE_IN_MILLIS,
+                DateUtils.FORMAT_ABBREV_RELATIVE,
+            ).toString()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(6.dp),
+            )
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+            .padding(10.dp)
+            .testTag("coven-forum-post-${post.id}"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.coven_forum_concealed_author, post.authorUsername),
+                style = MaterialTheme.typography.labelSmall,
+                color = WiccanPaletteColors.Grimoire.Gold,
+            )
+            Text(
+                text = relativeTime,
+                style = MaterialTheme.typography.labelSmall,
+                color = WiccanPaletteColors.Grimoire.Muted.copy(alpha = 0.7f),
+            )
+        }
+        Text(
+            text = post.message,
+            style = MaterialTheme.typography.bodySmall,
+            color = WiccanPaletteColors.Grimoire.Text,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (post.isOwnPost) {
+                Text(
+                    text = stringResource(R.string.coven_forum_delete_post),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                    modifier = Modifier
+                        .clickable(onClick = onDeleteOwnPost)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .testTag("coven-forum-delete-${post.id}"),
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.coven_forum_report_post),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                    modifier = Modifier
+                        .clickable(onClick = onReportPost)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .testTag("coven-forum-report-${post.id}"),
+                )
+                Text(
+                    text = stringResource(R.string.coven_forum_block_user),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                    modifier = Modifier
+                        .clickable(onClick = onBlockAuthor)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .testTag("coven-forum-block-${post.id}"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportPostDialog(
+    onSelectReason: (CommunityReportReason) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val options = listOf(
+        CommunityReportReason.HARASSMENT to R.string.coven_forum_report_reason_harassment,
+        CommunityReportReason.HATE_SPEECH to R.string.coven_forum_report_reason_hate_speech,
+        CommunityReportReason.SPAM to R.string.coven_forum_report_reason_spam,
+        CommunityReportReason.UNSAFE_ADVICE to R.string.coven_forum_report_reason_unsafe_advice,
+        CommunityReportReason.OTHER to R.string.coven_forum_report_reason_other,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.coven_forum_report_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (reason, labelRes) ->
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectReason(reason) }
+                            .padding(vertical = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_delete_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun PrivacyDisclosureCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WiccanPaletteColors.Grimoire.CardFill.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.coven_privacy_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = WiccanPaletteColors.Grimoire.Gold,
+        )
+        Text(
+            text = stringResource(R.string.coven_privacy_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = WiccanPaletteColors.Grimoire.Muted,
+        )
+    }
+}

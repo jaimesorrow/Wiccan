@@ -20,5 +20,7 @@ export interface AccountDeletionPort {
   deleteSubscriptionRecord(uid: string): Promise<void>;
   /** Removes the server-only resend throttle timestamp associated with the account. */
   deleteVerificationEmailRequest(uid: string): Promise<void>;
+  /** Removes Coven presence, block list, rate limits, focus participation, filed reports, activity rows, and soft-deletes/anonymizes forum posts. */
+  deleteCommunityData(uid: string): Promise<void>;
   deleteAuthAccount(uid: string): Promise<void>;
 }

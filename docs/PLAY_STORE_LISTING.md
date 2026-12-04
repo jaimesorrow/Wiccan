@@ -137,11 +137,14 @@ token, Firebase project detail, or other personal/operational information.
 Use the evidence-backed answers in `PLAY_CONSOLE_READINESS.md`. The key launch
 choices are:
 
-- Contains ads: No.
-- In-app purchases: Yes — subscriptions.
+- Contains ads: Yes, while `play-services-ads` + UMP + `AD_ID` remain merged in
+  the manifest (uses Google test IDs until real AdMob IDs ship; see `docs/ADMOB.md`).
+- In-app purchases: Yes — subscriptions (`wiccan_premium_monthly`, `wiccan_premium_yearly`, and `winback` offers).
 - App access restricted: Yes — provide a reusable reviewer account and premium
   review access.
-- User-generated content / social / chat: No.
+- User-generated content / social: Yes — subscriber-only Coven Circle Forum and
+  ephemeral presence (`communityForum.ts` enforces concealed `@username`, report/auto-quarantine,
+  author block, soft-delete, URL blocking, and rate limits).
 - Target audience: Adults 18+ only.
 - Store category: Education. Do not opt into Families or Teacher Approved;
   those programs do not apply to this adult-only app.

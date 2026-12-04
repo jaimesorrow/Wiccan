@@ -176,6 +176,8 @@ internal object WiccanPaletteColors {
     /** Aged parchment reading surface. Kept out of the dark Material scheme on purpose. */
     object Parchment {
         val Background = Color(0xFFEAE0CD)
+        val Card = Color(0xFFF3EBDD)
+        val Inset = Color(0xFFE5DAC7)
         val Ink = Color(0xFF2F2418)
         val Border = Color(0xFF423425)
     }

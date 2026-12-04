@@ -35,6 +35,10 @@ export class FakeAccountDeletionRepository implements AccountDeletionPort {
     this.calls.push(`verification-email:${uid}`);
   }
 
+  async deleteCommunityData(uid: string): Promise<void> {
+    this.calls.push(`community:${uid}`);
+  }
+
   async deleteAuthAccount(uid: string): Promise<void> {
     this.calls.push(`auth:${uid}`);
   }
