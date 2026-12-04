@@ -219,4 +219,36 @@ class WiccanDatabaseMigrationTest {
             assertTrue(it.isNull(2))
         }
     }
+
+    @Test
+    fun migrate7To8_addsPersonalSpellsAndCabinetInventory() {
+        createDatabase(7).apply {
+            execSQL(
+                """
+                INSERT INTO cached_daily_content
+                    (contentId, type, tier, tradition, category, title, intro, body, tags, status, deliveredDate, requiresPotionDisclosure)
+                VALUES
+                    ('v7-lesson', 'LESSON', 'PREMIUM', 'Contemporary Wicca', 'PROTECTION', 'Threshold', 'intro', 'body', '[]', 'PUBLISHED', '2026-07-01', 0)
+                """.trimIndent(),
+            )
+            close()
+        }
+        val migrated = openCurrentDatabase()
+        migrated.execSQL(
+            "INSERT INTO personal_spells (id, userId, title, intention, incantation, updatedAtMillis) " +
+                "VALUES ('spell-1', 'uid-1', 'Hearth Ward', 'Protection', 'Calm and steady', 1000)",
+        )
+        migrated.query("SELECT title FROM personal_spells WHERE id = 'spell-1'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Hearth Ward", it.getString(0))
+        }
+        migrated.execSQL(
+            "INSERT INTO cabinet_inventory (userId, itemId, checked, updatedAtMillis) " +
+                "VALUES ('uid-1', 'rosemary', 1, 1000)",
+        )
+        migrated.query("SELECT checked FROM cabinet_inventory WHERE userId = 'uid-1' AND itemId = 'rosemary'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+        }
+    }
 }
