@@ -114,6 +114,31 @@ export class FirestoreAccountDeletionRepository implements AccountDeletionPort {
     await this.db.collection(EMAIL_VERIFICATION_REQUESTS_COLLECTION).doc(uid).delete();
   }
 
+  async deleteCommunityData(uid: string): Promise<void> {
+    await Promise.all([
+      this.db.collection("communityPresence").doc(uid).delete(),
+      this.db.collection("forumRateLimits").doc(uid).delete(),
+    ]);
+    const blockedSnap = await this.db.collection(USERS_COLLECTION).doc(uid).collection("blockedUsers").get();
+    await this.deleteAll(blockedSnap.docs.map((doc) => doc.ref));
+
+    const authoredPosts = await this.db.collection("forumPosts").where("authorUid", "==", uid).get();
+    if (!authoredPosts.empty) {
+      for (let offset = 0; offset < authoredPosts.docs.length; offset += 400) {
+        const batch = this.db.batch();
+        authoredPosts.docs.slice(offset, offset + 400).forEach((doc) => {
+          batch.update(doc.ref, {
+            status: "deleted",
+            authorUsername: "deleted_member",
+            message: "[removed]",
+            deletedAt: FieldValue.serverTimestamp(),
+          });
+        });
+        await batch.commit();
+      }
+    }
+  }
+
   async deleteAuthAccount(uid: string): Promise<void> {
     await this.auth.deleteUser(uid);
   }

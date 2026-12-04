@@ -46,11 +46,11 @@ These answers reflect the current code. Re-audit if functionality or SDKs change
 
 | Console topic | Wiccan answer | Evidence / release note |
 |---|---|---|
-| Contains ads | **Yes, once the AdMob change ships** (No for any build without it) | Google Mobile Ads SDK + UMP; one Grimoire banner for non-subscribers only. Data safety, advertising ID and app-ads.txt steps: `docs/ADMOB.md`. |
-| In-app purchases | **Yes — subscriptions** | Google Play Billing; monthly UI today, monthly/yearly product IDs accepted by the backend. |
+| Contains ads | **Yes, if AdMob ships enabled** (`play-services-ads` + UMP + `AD_ID` are merged with Google test IDs until real AdMob IDs ship) | Google Mobile Ads SDK + UMP; one Grimoire banner for non-subscribers only. Data safety, advertising ID and app-ads.txt steps: `docs/ADMOB.md`. |
+| In-app purchases | **Yes — subscriptions** | Google Play Billing; monthly/yearly UI and product IDs (`wiccan_premium_monthly`, `wiccan_premium_yearly`) + `winback`-tagged offers verified by backend. |
 | App access restricted | **Yes** | Sign-in, policy acceptance and an active subscription or trial gate the app. Supply reviewer instructions and credentials. |
-| User-generated content | **No** | Users cannot post, message, upload, or share content. |
-| Social/chat features | **No** | No user-to-user interaction. |
+| User-generated content | **Yes — Coven Circle Forum (subscriber-only)** | Verified, subscribed 18+ members with accepted policies can post short reflections (max 500 chars, external URLs blocked, 15s cooldown) under a server-derived concealed `@username`. Includes in-app Report (5 reasons, deduplicated, auto-quarantine at 3 unique reports + `moderationActions` log), Block author (immediate client hide + server-side filtering), and soft-delete own post (`communityForum.ts`). |
+| Social/chat features | **Yes — moderated Coven Circle Forum & ephemeral presence** | Shared global focus count (`joinCommunityFocusCallable`), 3-minute TTL ephemeral presence dots (`heartbeatCommunityPresenceCallable`), and public-to-subscribers Circle Forum (`listActiveForumPostsCallable`). No direct private DMs. |
 | User-facing generative AI | **No** | The app cannot generate content. An operator tool drafts lessons from historical source passages; they are published after an automated and AI review under the owner's authorization. This is an inference from the current Play definition; recheck if generation is ever exposed in-app. |
 | News app | **No** | Historical/spiritual daily content, not news. |
 | Government app | **No** | No government affiliation or service. |
@@ -75,11 +75,12 @@ device using the Play-distributed build.
 
 Answer the live IARC wording honestly. Wiccan should disclose supernatural,
 occult, witchcraft, spell, potion, and ritual themes even though the content is
-educational/spiritual. Also disclose any references to fire, plants, substances,
-or historical violence if the live published pool contains them. Current code
-has no gambling, sexual content, profanity feature, user interaction, or
-user-generated content. The rating authority, not this repository, assigns the
-final rating.
+educational/spiritual, as well as the moderated, subscriber-only Coven Circle
+Forum (user-generated text posts with report, block, and auto-quarantine
+controls). Also disclose any references to fire, plants, substances, or
+historical violence if the live published pool contains them. Current code has
+no gambling, sexual content, or unmoderated private chat. The rating authority,
+not this repository, assigns the final rating.
 
 ### App-access review instructions
 
@@ -87,7 +88,7 @@ In Play Console, select that some/all functionality is restricted and provide:
 
 1. a reusable email/password reviewer account that does not require personal
    information, one-time codes, location, or an expiring link;
-2. steps: sign in → review/accept native policies → Today → Grimoire → Settings;
+2. steps: sign in → review/accept native policies → Today → Grimoire → Settings → Spell Crafting / Cabinet / Coven;
 3. a way to review Premium without payment, such as a pre-entitled reviewer
    account or Google-approved license-testing configuration;
 4. a note that the policies are reachable before sign-in, at the blocking
@@ -108,16 +109,17 @@ Recommended rows for the current build:
 | Play data type | Collected | Shared | Required / optional | Purposes |
 |---|---:|---:|---|---|
 | Email address | Yes | No* | Required for email auth; Google account choice is optional | Account management, app functionality, security |
-| User IDs | Yes | No* | Required | Account management, app functionality, fraud prevention/security |
+| User IDs | Yes | No* | Required (includes concealed `@username` handle) | Account management, app functionality, fraud prevention/security |
+| Other user-generated content (Coven Forum posts & reports) | Yes | Partial (visible to other subscribed Coven members by concealed `@username`) | **Optional** — only collected if the subscriber submits a Coven Circle Forum post, report, or block | App functionality, fraud prevention/security |
 | Purchase history | Yes | No* | Optional (only subscribers/restores) | App functionality, Analytics, account management, fraud prevention/security |
 | App interactions | Yes | No* | **Optional** — Firebase Analytics runs only after opt-in (onboarding or Settings) | Analytics |
 | Crash logs | Yes | No* | **Optional** — Crashlytics runs only after opt-in | Analytics, app functionality |
 | Diagnostics | Yes | No* | **Optional** — Crashlytics diagnostics only after opt-in | Analytics, app functionality |
 | Device or other IDs | Yes | No* | FCM/App Check identifiers are handled by current SDKs | App functionality, security, developer communications |
-| Approximate location | Yes | Partial (NOAA CO-OPS only) | **Optional** — coarse device location stays on-device for planetary hours and nearest NOAA station selection; coordinates are not sent to Wiccan servers or AdMob. Tide requests send only a derived public NOAA station identifier and date to NOAA over HTTPS. Analytics-derived approximate location is collected only after analytics opt-in. The app works fully if the user declines location. | App functionality, Analytics |
+| Approximate location | Yes | Partial (NOAA CO-OPS only) | **Optional** — coarse device location stays on-device for planetary hours and nearest NOAA station selection; coordinates are not sent to Wiccan servers or AdMob. Tide requests send only a derived public NOAA station identifier and date to NOAA over HTTPS. Analytics-derived approximate location is collected only after analytics opt-in. The app works fully if the user declines location. Coven presence globe uses session-randomized display offsets, not device GPS. | App functionality, Analytics |
 | Approximate location (AdMob, IP-derived; only once ads ship) | Yes | Yes (Google AdMob) | Required for ad delivery to free users | Advertising or marketing, Fraud prevention |
 | Precise location | No | No | Not collected | — |
-| Contacts, messages, photos/videos, audio, files | No | No | Not collected | — |
+| Contacts, messages, photos/videos, audio/microphone, files | No | No | Not collected (`RECORD_AUDIO` is not requested; Ritual Flow Mode uses timer + visual cadence only; Spell Crafting & Cabinet persist strictly on-device in Room) | — |
 | Health/fitness data | No | No | Not collected | — |
 | Payment card/bank details | No | No | Handled by Google Play, not Wiccan | — |
 
@@ -129,7 +131,9 @@ Additional form answers:
 
 - **Encrypted in transit:** Yes, for the app/Firebase/Play paths in this repo.
 - **Users can request deletion:** Yes — in app (Settings → Delete Account) and at
-  the live public page `https://wiccan.app/delete-account`.
+  the live public page `https://wiccan.app/delete-account`. Deletion also removes
+  `communityPresence`, `forumRateLimits`, private `blockedUsers`, per-account
+  Room `personal_spells`/`cabinet_inventory`, and scrubs authored `forumPosts`.
 - **Independent security review:** Do not claim one unless a qualifying review
   has actually been completed and remains valid.
 - **Data sale:** No.
@@ -155,10 +159,13 @@ The current deletion implementation first cancels every known active Google Play
 auto-renewal. If Play cancellation fails, deletion stops so the user can retry;
 it does not silently remove the local account while billing continues. Once
 confirmed, it deletes delivery history, usage reservations, devices, subscription
-records, profile, and Firebase Auth account. Limited pseudonymous purchase-token
-and account hashes may remain for anti-fraud/anti-replay purposes; the Privacy
-Policy and deletion page state that purpose and that they are kept only as long
-as needed to stop a purchase being reused on another account.
+records, community presence/blocks/rate-limits, scrubs authored forum posts,
+clears local Room tables (`personal_spells`, `cabinet_inventory`,
+`cached_daily_content`), and deletes the profile and Firebase Auth account.
+Limited pseudonymous purchase-token and account hashes may remain for
+anti-fraud/anti-replay purposes; the Privacy Policy and deletion page state that
+purpose and that they are kept only as long as needed to stop a purchase being
+reused on another account.
 
 The public pages live in `hosting/` and are served by Firebase Hosting
 (project `wiccan-android`) at `https://wiccan.app`: `/terms.html`, `/privacy.html`,
@@ -170,7 +177,7 @@ Terms/Privacy changes. The operator is Jaime Sorrow (individual developer, Alask
 
 ## Terms, user responsibilities, and screen placement
 
-Native policy version 6 includes Wiccan-specific terms and disclosures:
+Current native policy versions (Terms `7` / Privacy `8`) include Wiccan-specific terms and disclosures:
 
 - historical, educational, and spiritual-reflection purpose;
 - an explicit “No promise or guarantee of results” section: no spell, potion,
@@ -198,9 +205,10 @@ Placement is intentionally layered:
 | Paywall | Terms and Privacy sit beside the localized recurring price and renewal/cancellation disclosure. |
 | Settings | Permanent access to Terms, Privacy, Content & Safety, support, subscription management, and account deletion. |
 
-Android and Functions policy constants are both version `6`
-(`PolicyVersions` and `functions/src/policyVersions.ts`); any future material
-change must bump the applicable versions together.
+Android and Functions policy constants are synchronized (`TERMS = 7`, `PRIVACY = 8` in
+`PolicyVersions`, `functions/src/policyVersions.ts`, and `firestore.rules`); any
+future material change (such as adding Coven UGC disclosure prose) must bump
+these versions and `hosting/` pages together in a coordinated PR.
 
 ## Subscription compliance
 
@@ -230,18 +238,15 @@ The main manifest requests only:
 - `ACCESS_COARSE_LOCATION` — optional runtime permission, requested only from the
   Home location option, for on-device planetary-hour timing (added in #207). The
   fix never leaves the device and is not passed to AdMob; the app works without it.
+- `AD_ID` (plus `ACCESS_NETWORK_STATE` and `ACCESS_ADSERVICES_*` merged by `play-services-ads`) — currently uses Google test AdMob IDs; see `docs/ADMOB.md`.
 
-The AdMob change also merges `ACCESS_NETWORK_STATE`, `AD_ID` and the
-`ACCESS_ADSERVICES_*` (Ad ID, attribution, topics) permissions from
-`play-services-ads`.
-
-No precise location, contacts, camera, microphone, storage/media, health, SMS, phone, or
-accessibility permission is requested. Re-run this audit whenever a dependency,
-manifest, SDK, or data flow changes.
+No precise location, contacts, camera, microphone (`RECORD_AUDIO`), storage/media,
+health, SMS, phone, or accessibility permission is requested. Re-run this audit
+whenever a dependency, manifest, SDK, or data flow changes.
 
 SDKs that affect the Data Safety form: Firebase Auth, Firestore, Functions,
 Messaging, Analytics, Crashlytics, App Check/Play Integrity, Google Credential
-Manager/Google ID, and Google Play Billing.
+Manager/Google ID, Google Play Billing, and Google Mobile Ads / UMP.
 
 ## Store listing and technical release checklist
 
@@ -249,23 +254,25 @@ Manager/Google ID, and Google Play Billing.
   `brand/exports/google-play/`; not yet uploaded).
 - [ ] Upload 6–8 current screenshots from a Play-distributed production build:
   Today steps, historical brief + citation, Grimoire, paywall with real
-  localized Play prices, themes, and the verified widget. Marketing-site
-  screenshots are not production evidence.
+  localized Play prices, themes, Spell Crafting / Cabinet / Coven (if included in
+  the uploaded build), and the verified widget. Marketing-site screenshots are
+  not production evidence.
 - [ ] Add a 30-second caption-only promo video of the same real flow; no outcome
   claims or unverified feature footage.
-- [ ] Treat concept/reference images as art direction only. Do not show Flow
-  Mode, My Cabinet, Community Altar, Luna Grimoire, or an expanded concept Home
-  as shipped UI. An unaltered capture of the production Home's existing Cosmic
-  Timing card is allowed only after verification against the uploaded build;
-  the separate reference-design version is not. Decorative motifs must not
-  imply unshipped features.
 - [ ] Keep decorative/editorial photography separate from the required real-app
   screenshot set; it neither replaces nor counts as a production screenshot.
 - [ ] Set category to Education, keep target audience at adults 18+ only, and do
   not join Families or Teacher Approved.
 - [ ] Use the history-first short/full descriptions in `PLAY_STORE_LISTING.md`
   and compare every claim with the uploaded build and published content.
-- [ ] “Contains ads” set to No and “In-app purchases” displayed.
+- [ ] Set **Contains ads** accurately in Play Console (`Yes` while `play-services-ads`
+  & `AD_ID` remain merged in the manifest, or strip/gate per `docs/ADMOB.md`)
+  and confirm **In-app purchases** + **User-generated content (Coven Forum)**
+  declarations are completed.
+- [ ] Configure Play Console billing & win-back settings (Issue #196): grace period
+  **7 days** monthly / **14 days** yearly, account hold **on** (30 days), pause
+  **off**, RTDN topic `projects/wiccan-android/topics/play-rtdn`, and lapsed
+  offers tagged `winback`.
 - [ ] Production signing/App Signing configured. The four `RELEASE_*`
   repository secrets produced a verified signed bundle in
   [Release bundle run 44897968528](https://github.com/jaimesorrow/Wiccan/actions/runs/44897968528);
@@ -273,9 +280,11 @@ Manager/Google ID, and Google Play Billing.
   upload (`versionCode` is currently 4).
 - [ ] Current target API policy rechecked. Repo currently uses `targetSdk = 36`.
 - [ ] Production Firebase, App Check/Play Integrity, Auth certificates, Functions,
-  Firestore rules/indexes, content, billing, RTDN, and alerts verified.
+  Firestore rules/indexes/TTL (`communityPresence`, `forumPosts`, `communityActivity`),
+  `communityFocus/default_global_focus` seed, SMTP (`#86`), content, billing, RTDN, and alerts verified.
 - [ ] Closed/internal-track real-device pass: Google/email auth, policy gate,
-  Today, Grimoire, notifications, monthly/yearly purchase, restore, cancel, lapse,
+  Today, Grimoire, Spell Crafting, Cabinet, Coven (two accounts for focus/presence/forum
+  report & block), notifications, monthly/yearly purchase, restore, cancel, lapse,
   account deletion, and external deletion request.
 - [ ] Store listing claims compared against every published content item.
 - [ ] Rights/source review complete for published ancient-grimoire content.

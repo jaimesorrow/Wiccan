@@ -162,5 +162,8 @@ service cloud.firestore {
     match /moderationActions/{actionId} {
       allow read, write: if false;
     }
+    match /forumRateLimits/{uid} {
+      allow read, write: if false;
+    }
   }
 }

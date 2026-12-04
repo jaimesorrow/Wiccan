@@ -325,3 +325,58 @@ describe("policy v7/v8 acceptance", () => {
     await assertContentAndHistoryDenied();
   });
 });
+
+describe("Coven community & UGC rules isolation", () => {
+  beforeEach(async () => {
+    await environment.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await Promise.all([
+        setDoc(doc(db, "communityFocus/default_global_focus"), { status: "active", title: "Solstice Quiet", participantCount: 1 }),
+        setDoc(doc(db, "communityFocus/ended_focus"), { status: "ended", title: "Ended Focus", participantCount: 5 }),
+        setDoc(doc(db, `communityFocus/default_global_focus/participants/${OWNER}`), { joinedAt: Date.now() }),
+        setDoc(doc(db, `communityFocus/default_global_focus/participants/${OTHER}`), { joinedAt: Date.now() }),
+        setDoc(doc(db, `communityPresence/${OWNER}`), { focusId: "default_global_focus" }),
+        setDoc(doc(db, "communityActivity/event-1"), { focusId: "default_global_focus", username: "moonweaver" }),
+        setDoc(doc(db, "forumPosts/post-1"), { authorUid: OWNER, message: "Hello", status: "active" }),
+        setDoc(doc(db, "forumPosts/post-1/replies/reply-1"), { authorUid: OTHER, message: "Hi" }),
+        setDoc(doc(db, `users/${OWNER}/blockedUsers/${OTHER}`), { blockedUsername: "other" }),
+        setDoc(doc(db, "contentReports/rep-1"), { reporterUid: OWNER, targetId: "post-1" }),
+        setDoc(doc(db, "moderationActions/act-1"), { action: "auto_quarantine" }),
+        setDoc(doc(db, `forumRateLimits/${OWNER}`), { lastPostedAtMillis: Date.now() }),
+      ]);
+    });
+  });
+
+  it("allows subscribed users to read active focus and own participant doc, but blocks writes and listing", async () => {
+    await assertSucceeds(getDoc(doc(ownerDb(), "communityFocus/default_global_focus")));
+    await assertSucceeds(getDoc(doc(ownerDb(), `communityFocus/default_global_focus/participants/${OWNER}`)));
+    await assertFails(getDoc(doc(ownerDb(), "communityFocus/ended_focus")));
+    await assertFails(getDoc(doc(ownerDb(), `communityFocus/default_global_focus/participants/${OTHER}`)));
+    await assertFails(getDocs(collection(ownerDb(), "communityFocus")));
+    await assertFails(updateDoc(doc(ownerDb(), "communityFocus/default_global_focus"), { participantCount: 999 }));
+    await assertFails(setDoc(doc(ownerDb(), `communityFocus/default_global_focus/participants/${OWNER}`), { joinedAt: 0 }));
+  });
+
+  it("denies all direct client reads and writes to presence, activity, forum, blocks, reports, moderation, and rate limits", async () => {
+    const lockedPaths = [
+      `communityPresence/${OWNER}`,
+      "communityActivity/event-1",
+      "forumPosts/post-1",
+      "forumPosts/post-1/replies/reply-1",
+      `users/${OWNER}/blockedUsers/${OTHER}`,
+      "contentReports/rep-1",
+      "moderationActions/act-1",
+      `forumRateLimits/${OWNER}`,
+    ];
+    for (const path of lockedPaths) {
+      const ref = doc(ownerDb(), path);
+      await assertFails(getDoc(ref));
+      await assertFails(setDoc(ref, { forged: true }));
+      await assertFails(deleteDoc(ref));
+    }
+    await assertFails(getDocs(collection(ownerDb(), "forumPosts")));
+    await assertFails(getDocs(collection(ownerDb(), "communityPresence")));
+    await assertFails(getDocs(collection(ownerDb(), "contentReports")));
+  });
+});
+

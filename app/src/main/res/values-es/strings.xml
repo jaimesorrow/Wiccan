@@ -515,4 +515,75 @@
     <string name="coven_forum_post_hint">Comparte una intención o reflexión con el círculo…</string>
     <string name="coven_forum_post_button">Publicar en el círculo</string>
     <string name="coven_forum_concealed_author">Buscador del cónclave · @%1$s</string>
+
+    <!-- Cabinet persisted inventory & section headers -->
+    <string name="cabinet_herbs_index_title">Índice de hierbas y botánicos</string>
+    <string name="cabinet_crystals_index_title">Índice de cristales y piedras</string>
+    <string name="cabinet_inventory_header">Inventario de tu gabinete</string>
+
+    <!-- Spell Crafting persistence, Flow Mode steps, and traditional correspondences -->
+    <string name="spellcraft_saved_spells_header">Hechizos personales guardados</string>
+    <string name="spellcraft_saved_spells_empty">Los hechizos que redactes y guardes en este dispositivo aparecerán aquí.</string>
+    <string name="spellcraft_new_spell_button">Nuevo hechizo</string>
+    <string name="spellcraft_delete_spell_button">Eliminar</string>
+    <string name="spellcraft_saved_confirmation">Hechizo guardado en tu grimorio personal en este dispositivo.</string>
+    <string name="spellcraft_flow_step_1_title">Paso I de IV: Enraizar y preparar</string>
+    <string name="spellcraft_flow_step_1_prompt">Serena tu respiración, despeja tu espacio y centra tu atención en tus herramientas e intención escrita.</string>
+    <string name="spellcraft_flow_step_2_title">Paso II de IV: La intención</string>
+    <string name="spellcraft_flow_step_2_prompt">Sostén tu intención con claridad y sin prisa. Observa el ritmo de tu respiración mientras arde la vela.</string>
+    <string name="spellcraft_flow_step_3_title">Paso III de IV: Pronunciar las palabras</string>
+    <string name="spellcraft_flow_step_3_prompt">Lee o pronuncia tu conjuro en voz alta sin apresurarte, dejando reposar cada frase en calma.</string>
+    <string name="spellcraft_flow_step_4_title">Paso IV de IV: Cerrar y asentar</string>
+    <string name="spellcraft_flow_step_4_prompt">Apaga la vela con seguridad, cierra el círculo y anota tus reflexiones en tu diario.</string>
+    <string name="spellcraft_flow_complete_button">Finalizar ritual</string>
+    <string name="spellcraft_flow_pause_timer">Pausar reloj</string>
+    <string name="spellcraft_flow_resume_timer">Reanudar reloj</string>
+    <string name="spellcraft_flow_reset_timer">Reiniciar</string>
+    <string name="spellcraft_correspondence_disclaimer">Correspondencias tradicionales del folclore solo para reflexión; no se garantizan resultados.</string>
+    <string name="spellcraft_suggestion_protection_botanical">Botánico: Romero o hierba de San Juan (hierbas tradicionales de resguardo)</string>
+    <string name="spellcraft_suggestion_protection_crystal">Cristal: Turmalina negra o cuarzo ahumado (enraizamiento y límites)</string>
+    <string name="spellcraft_suggestion_protection_moon">Momento: Luna menguante o luna oscura (limpieza y protección)</string>
+    <string name="spellcraft_suggestion_peace_botanical">Botánico: Lavanda o manzanilla (calma y descanso)</string>
+    <string name="spellcraft_suggestion_peace_crystal">Cristal: Amatista o cuarzo rosa (quietud serena)</string>
+    <string name="spellcraft_suggestion_peace_moon">Momento: Luna gibosa menguante o balsámica (descanso)</string>
+    <string name="spellcraft_suggestion_clarity_botanical">Botánico: Artemisa o laurel (enfoque y reflexión)</string>
+    <string name="spellcraft_suggestion_clarity_crystal">Cristal: Cuarzo transparente o lapislázuli (discernimiento)</string>
+    <string name="spellcraft_suggestion_clarity_moon">Momento: Luna llena (iluminación y claridad)</string>
+    <string name="spellcraft_suggestion_abundance_botanical">Botánico: Tomillo o incienso de olíbano (renovación constante)</string>
+    <string name="spellcraft_suggestion_abundance_crystal">Cristal: Citrino u ojo de tigre (impulso práctico)</string>
+    <string name="spellcraft_suggestion_abundance_moon">Momento: Luna creciente o cuarto creciente (crecimiento)</string>
+
+    <!-- Coven live presence, activity, and UGC safety controls -->
+    <string name="coven_presence_count">%1$d practicantes presentes en el altar</string>
+    <string name="coven_presence_count_capped">%1$d+ practicantes presentes en el altar (muestra)</string>
+    <string name="coven_presence_empty">No hay otras chispas activas en este momento; sostienes la llama.</string>
+    <string name="coven_focus_inactive_title">Quietud entre círculos</string>
+    <string name="coven_focus_inactive_desc">No hay un enfoque global activo ahora mismo. Vuelve pronto cuando se abra el próximo círculo estacional.</string>
+    <string name="coven_recent_activity_header">Chispas recientes del círculo</string>
+    <string name="coven_activity_spark_ignited">@%1$s encendió una chispa en el altar</string>
+    <string name="coven_forum_empty">Aún no hay publicaciones en el círculo. Comparte la primera reflexión arriba.</string>
+    <string name="coven_forum_loading">Reuniendo reflexiones del círculo…</string>
+    <string name="coven_forum_load_more">Cargar publicaciones anteriores</string>
+    <string name="coven_forum_delete_post">Eliminar</string>
+    <string name="coven_forum_report_post">Reportar</string>
+    <string name="coven_forum_block_user">Bloquear</string>
+    <string name="coven_forum_report_dialog_title">Reportar publicación para revisión</string>
+    <string name="coven_forum_report_reason_harassment">Acoso o abuso</string>
+    <string name="coven_forum_report_reason_hate_speech">Discurso de odio</string>
+    <string name="coven_forum_report_reason_spam">Spam o promoción no deseada</string>
+    <string name="coven_forum_report_reason_unsafe_advice">Consejo inseguro o dañino</string>
+    <string name="coven_forum_report_reason_other">Otro motivo</string>
+    <string name="coven_forum_report_submitted">Gracias. Esta publicación se envió para revisión de moderación.</string>
+    <string name="coven_forum_report_quarantined">Esta publicación fue ocultada pendiente de revisión de moderación.</string>
+    <string name="coven_forum_post_deleted">Tu publicación fue eliminada.</string>
+    <string name="coven_forum_user_blocked">Bloqueaste a @%1$s. Sus publicaciones ahora están ocultas en tu foro.</string>
+    <string name="coven_forum_block_confirm_title">¿Bloquear a @%1$s?</string>
+    <string name="coven_forum_block_confirm_body">Las publicaciones de @%1$s se ocultarán de inmediato en tu foro del cónclave.</string>
+    <string name="coven_forum_block_confirm_action">Bloquear miembro</string>
+    <string name="coven_subscription_required_title">Se requiere Wiccan Premium</string>
+    <string name="coven_subscription_required_body">Se necesita una suscripción activa o prueba gratuita de Wiccan para unirte al círculo del cónclave y al foro comunitario.</string>
+    <string name="coven_subscription_open_paywall">Ver opciones de membresía</string>
+    <string name="coven_retry_button">Reintentar</string>
+    <string name="coven_volume_label">Volumen de la vela</string>
+    <string name="coven_just_now">Ahora mismo</string>
 </resources>

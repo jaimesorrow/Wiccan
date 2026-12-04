@@ -96,6 +96,30 @@ val MIGRATION_6_7: Migration = object : Migration(6, 7) {
     }
 }
 
+/** Adds account-scoped local tables for personal crafted spells and Cabinet inventory. */
+val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `personal_spells` (" +
+                "`id` TEXT NOT NULL, " +
+                "`userId` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, " +
+                "`intention` TEXT NOT NULL, " +
+                "`incantation` TEXT NOT NULL, " +
+                "`updatedAtMillis` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `cabinet_inventory` (" +
+                "`userId` TEXT NOT NULL, " +
+                "`itemId` TEXT NOT NULL, " +
+                "`checked` INTEGER NOT NULL, " +
+                "`updatedAtMillis` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`userId`, `itemId`))",
+        )
+    }
+}
+
 /** Every migration WiccanDatabase has ever needed, in order. Never remove an entry - a device restoring an old backup may still be on any prior version. */
 val WICCAN_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2,
@@ -104,4 +128,5 @@ val WICCAN_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_4_5,
     MIGRATION_5_6,
     MIGRATION_6_7,
+    MIGRATION_7_8,
 )

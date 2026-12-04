@@ -1,8 +1,7 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.5.0-RC2"
-compose-plugin = "2.5.0-RC2"
-ksp = "2.3.3"
+kotlin = "2.4.21"
+ksp = "2.3.14"
 coreKtx = "1.19.1"
 coreSplashscreen = "1.2.0"
 lifecycle = "2.11.0"
@@ -124,7 +123,7 @@ build-jdom2 = { group = "org.jdom", name = "jdom2", version.ref = "buildJdom2" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

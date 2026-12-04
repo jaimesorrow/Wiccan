@@ -2,7 +2,9 @@ package com.jaimesorrow.wiccan.di
 
 import android.content.Context
 import androidx.room.Room
+import com.jaimesorrow.wiccan.data.local.CabinetInventoryDao
 import com.jaimesorrow.wiccan.data.local.CachedDailyContentDao
+import com.jaimesorrow.wiccan.data.local.PersonalSpellDao
 import com.jaimesorrow.wiccan.data.local.WICCAN_DATABASE_MIGRATIONS
 import com.jaimesorrow.wiccan.data.local.WiccanDatabase
 import dagger.Module
@@ -26,4 +28,12 @@ object DatabaseModule {
     @Provides
     fun provideCachedDailyContentDao(database: WiccanDatabase): CachedDailyContentDao =
         database.cachedDailyContentDao()
+
+    @Provides
+    fun providePersonalSpellDao(database: WiccanDatabase): PersonalSpellDao =
+        database.personalSpellDao()
+
+    @Provides
+    fun provideCabinetInventoryDao(database: WiccanDatabase): CabinetInventoryDao =
+        database.cabinetInventoryDao()
 }
