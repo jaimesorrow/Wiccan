@@ -531,8 +531,8 @@
     <string name="coven_sparks_count">%1$d Sparks Ignited Worldwide</string>
     <string name="coven_ignite_spark_button">Ignite Your Spark &amp; Set Intention</string>
     <string name="coven_spark_ignited">Your Intention Spark is Lit</string>
-    <string name="coven_privacy_title">Sacred Privacy &amp; Anonymity</string>
-    <string name="coven_privacy_desc">Participation in the Coven altar shares only anonymous aggregate spark counts. Exact coordinates and personal identities are never broadcast.</string>
+    <string name="coven_privacy_title">Sacred Privacy</string>
+    <string name="coven_privacy_desc">Your username is shown on forum posts and activity. Your real name is never shown. Presence on the globe appears as anonymous dots.</string>
     <string name="coven_ambient_candle_title">Altar Candle Flame</string>
     <string name="coven_ambient_candle_playing">Candle Ambient Sound Playing</string>
     <string name="coven_ambient_candle_muted">Candle Ambient Sound Muted</string>

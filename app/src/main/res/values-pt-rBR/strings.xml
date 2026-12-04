@@ -500,8 +500,8 @@
     <string name="coven_sparks_count">%1$d centelhas acesas no mundo</string>
     <string name="coven_ignite_spark_button">Acenda sua centelha e defina sua intenção</string>
     <string name="coven_spark_ignited">Sua centelha de intenção está acesa</string>
-    <string name="coven_privacy_title">Privacidade sagrada e anonimato</string>
-    <string name="coven_privacy_desc">A participação no altar do coven compartilha apenas contagens globais anônimas. Coordenadas exatas e identidades pessoais nunca são transmitidas.</string>
+    <string name="coven_privacy_title">Privacidade sagrada</string>
+    <string name="coven_privacy_desc">Seu nome de usuário aparece nas publicações do fórum e na atividade. Seu nome real nunca é exibido. A presença no globo aparece como pontos anônimos.</string>
     <string name="coven_ambient_candle_title">Chama da vela do altar</string>
     <string name="coven_ambient_candle_playing">Som ambiente de vela em reprodução</string>
     <string name="coven_ambient_candle_muted">Som ambiente de vela silenciado</string>

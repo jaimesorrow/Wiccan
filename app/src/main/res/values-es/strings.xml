@@ -500,8 +500,8 @@
     <string name="coven_sparks_count">%1$d chispas encendidas en el mundo</string>
     <string name="coven_ignite_spark_button">Enciende tu chispa y fija tu intención</string>
     <string name="coven_spark_ignited">Tu chispa de intención está encendida</string>
-    <string name="coven_privacy_title">Privacidad sagrada y anonimato</string>
-    <string name="coven_privacy_desc">La participación en el altar del cónclave comparte solo recuentos globales anónimos. Las coordenadas exactas e identidades personales nunca se transmiten.</string>
+    <string name="coven_privacy_title">Privacidad sagrada</string>
+    <string name="coven_privacy_desc">Tu nombre de usuario se muestra en las publicaciones del foro y en la actividad. Tu nombre real nunca se muestra. La presencia en el globo aparece como puntos anónimos.</string>
     <string name="coven_ambient_candle_title">Llama de la vela del altar</string>
     <string name="coven_ambient_candle_playing">Sonido ambiental de vela en reproducción</string>
     <string name="coven_ambient_candle_muted">Sonido ambiental de vela silenciado</string>
