@@ -26,6 +26,7 @@ Lessons use original, warm, mature, inclusive prose. They are mystical but clear
 10. Populated correspondences only when supported or clearly labeled as modern associations.
 11. Citations for historical, scientific, botanical, material-safety, or medical claims.
 12. Shared potion disclosure whenever `requiresPotionDisclosure` is true.
+13. Correlated original artwork specification: unique black-and-gold grimoire illustration (1024×1024 WebP) inspired directly by the lesson's documented ritual elements.
 
 Do not turn the lesson into a general history article. The numbered practice is the core. Omit optional sections cleanly when they do not apply.
 

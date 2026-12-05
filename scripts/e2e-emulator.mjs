@@ -101,12 +101,15 @@ async function seed() {
   console.log("  3 free + 1 premium + 1 draft published, systemConfig.global set");
 }
 
-async function newUser() {
+let userCounter = 0;
+
+async function newUser(label = "user") {
+  userCounter += 1;
   const res = await fetch(`${AUTH}/accounts:signUp?key=emulator`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: `e2e-${Date.now()}@test.local`,
+      email: `e2e-${label}-${userCounter}-${Date.now()}@test.local`,
       password: "password123",
       returnSecureToken: true,
     }),
@@ -166,9 +169,9 @@ async function main() {
   // Emulator-only fixture: the profile document onUserCreated writes in
   // production. The Auth trigger does not fire in this emulator run.
   await db.collection("users").doc(uid).set({ tier: "free" }, { merge: true });
-  const staleTerms = await call("acceptTerms", token, { termsVersion: 6, privacyVersion: 8 });
+  const staleTerms = await call("acceptTerms", token, { termsVersion: 6, privacyVersion: 9 });
   ok("acceptTerms rejects an outdated version", staleTerms?.error?.status === "FAILED_PRECONDITION");
-  const terms = await call("acceptTerms", token, { termsVersion: 7, privacyVersion: 8 });
+  const terms = await call("acceptTerms", token, { termsVersion: 7, privacyVersion: 9 });
   ok("acceptTerms succeeds", !terms?.error, JSON.stringify(terms).slice(0, 200));
   ok("users/{uid} exists afterwards", (await db.collection("users").doc(uid).get()).exists);
 
@@ -270,6 +273,147 @@ async function main() {
   await db.collection("systemConfig").doc("global")
     .set({ dailyContentEnabled: true, notificationsEnabled: true });
 
+  console.log("\n== coven focus, presence & UGC forum ==");
+  await db.collection("communityFocus").doc("default_global_focus").set({
+    status: "active",
+    title: "E2E Vigil",
+    summary: "Test focus",
+    participantCount: 0,
+  });
+
+  const focusBefore = await call("getActiveCommunityFocusCallable", token, { focusId: "default_global_focus" });
+  ok("getActiveCommunityFocusCallable returns active focus",
+    focusBefore?.result?.active === true && focusBefore?.result?.hasJoined === false,
+    JSON.stringify(focusBefore).slice(0, 200));
+
+  const joinedFirst = await call("joinCommunityFocusCallable", token, { focusId: "default_global_focus" });
+  ok("joinCommunityFocusCallable increments participantCount once",
+    joinedFirst?.result?.joined === true && joinedFirst?.result?.participantCount === 1,
+    JSON.stringify(joinedFirst).slice(0, 200));
+
+  const joinedRepeat = await call("joinCommunityFocusCallable", token, { focusId: "default_global_focus" });
+  ok("joinCommunityFocusCallable is idempotent on repeat call",
+    joinedRepeat?.result?.joined === false && joinedRepeat?.result?.participantCount === 1,
+    JSON.stringify(joinedRepeat).slice(0, 200));
+
+  const badPresence = await call("heartbeatCommunityPresenceCallable", token, {
+    focusId: "default_global_focus",
+    latFraction: 2.5,
+    lngFraction: 0.1,
+  });
+  ok("heartbeatCommunityPresenceCallable rejects out-of-range coordinates",
+    badPresence?.error?.status === "INVALID_ARGUMENT",
+    JSON.stringify(badPresence).slice(0, 200));
+
+  const goodPresence = await call("heartbeatCommunityPresenceCallable", token, {
+    focusId: "default_global_focus",
+    latFraction: 0.25,
+    lngFraction: -0.45,
+  });
+  ok("heartbeatCommunityPresenceCallable registers presence and returns count",
+    goodPresence?.result?.registered === true && goodPresence?.result?.activePresenceCount >= 1,
+    JSON.stringify(goodPresence).slice(0, 200));
+
+  const leftPresence = await call("leaveCommunityPresenceCallable", token, {});
+  ok("leaveCommunityPresenceCallable deletes presence lease",
+    leftPresence?.result?.left === true && !(await db.collection("communityPresence").doc(uid).get()).exists);
+
+  const linkPost = await call("createForumPostCallable", token, { message: "Check https://spam.example" });
+  ok("createForumPostCallable rejects external URLs",
+    linkPost?.error?.status === "INVALID_ARGUMENT",
+    JSON.stringify(linkPost).slice(0, 200));
+
+  const createdPost = await call("createForumPostCallable", token, { message: "Quiet candle evening." });
+  const postId = createdPost?.result?.id;
+  ok("createForumPostCallable creates post with concealed username",
+    !!postId && createdPost?.result?.authorUsername === "rowan_wilde",
+    JSON.stringify(createdPost).slice(0, 200));
+
+  const rapidPost = await call("createForumPostCallable", token, { message: "Too fast second post" });
+  ok("createForumPostCallable enforces cooldown rate limit",
+    rapidPost?.error?.status === "RESOURCE_EXHAUSTED",
+    JSON.stringify(rapidPost).slice(0, 200));
+
+  const listed = await call("listActiveForumPostsCallable", token, { limit: 20 });
+  const listedMatch = listed?.result?.posts?.find((p) => p.id === postId);
+  ok("listActiveForumPostsCallable returns post without authorUid",
+    !!listedMatch && !("authorUid" in listedMatch),
+    JSON.stringify(listed).slice(0, 200));
+
+  // Second verified subscribed user for multi-user UGC moderation checks
+  const secondUser = await newUser("second");
+  await db.collection("users").doc(secondUser.localId).set({
+    tier: "premium",
+    subscriptionExpiresAtMillis: Date.now() + 3_600_000,
+    acceptedTermsVersion: 7,
+    acceptedPrivacyVersion: 9,
+    username: "sage_coven",
+  }, { merge: true });
+
+  const reportOne = await call("reportCommunityContentCallable", secondUser.idToken, {
+    targetId: postId,
+    reason: "spam",
+    note: "E2E test report",
+  });
+  ok("reportCommunityContentCallable records report",
+    reportOne?.result?.reported === true,
+    JSON.stringify(reportOne).slice(0, 200));
+
+  const reportDup = await call("reportCommunityContentCallable", secondUser.idToken, {
+    targetId: postId,
+    reason: "spam",
+  });
+  ok("reportCommunityContentCallable rejects duplicate report",
+    reportDup?.error?.status === "ALREADY_EXISTS",
+    JSON.stringify(reportDup).slice(0, 200));
+
+  const blockRes = await call("blockCommunityUserCallable", secondUser.idToken, { postId });
+  ok("blockCommunityUserCallable blocks post author",
+    blockRes?.result?.blocked === true && blockRes?.result?.blockedUsername === "rowan_wilde",
+    JSON.stringify(blockRes).slice(0, 200));
+
+  const listedAfterBlock = await call("listActiveForumPostsCallable", secondUser.idToken, { limit: 20 });
+  ok("listActiveForumPostsCallable hides blocked author posts",
+    !(listedAfterBlock?.result?.posts || []).some((p) => p.id === postId),
+    JSON.stringify(listedAfterBlock).slice(0, 200));
+
+  const forbiddenDelete = await call("deleteOwnForumPostCallable", secondUser.idToken, { postId });
+  ok("deleteOwnForumPostCallable forbids deleting another user's post",
+    forbiddenDelete?.error?.status === "PERMISSION_DENIED",
+    JSON.stringify(forbiddenDelete).slice(0, 200));
+
+  const ownDelete = await call("deleteOwnForumPostCallable", token, { postId });
+  const deletedOwnPost = await db.collection("forumPosts").doc(postId).get();
+  ok("deleteOwnForumPostCallable soft-deletes own post and clears its text",
+    ownDelete?.result?.deleted === true
+      && deletedOwnPost.get("status") === "deleted"
+      && deletedOwnPost.get("message") === "[removed]"
+      && deletedOwnPost.get("authorUsername") === "deleted_member",
+    JSON.stringify({ result: ownDelete, message: deletedOwnPost.get("message") }).slice(0, 200));
+
+  // Re-establish presence and a fresh active post before deletion to verify deleteUserData community cleanup.
+  await call("heartbeatCommunityPresenceCallable", token, {
+    focusId: "default_global_focus",
+    latFraction: 0.1,
+    lngFraction: 0.2,
+  });
+  await db.collection("forumRateLimits").doc(uid).delete();
+  await db.collection("forumRateLimits").doc(secondUser.localId).delete();
+  const secondUserPost = await call("createForumPostCallable", secondUser.idToken, { message: "A post the departing user can report" });
+  const secondUserPostId = secondUserPost?.result?.id;
+  ok("second user creates a post for report-cleanup test", !!secondUserPostId, JSON.stringify(secondUserPost).slice(0, 200));
+  const departingReport = await call("reportCommunityContentCallable", token, {
+    targetId: secondUserPostId,
+    reason: "spam",
+    note: "Report that must be removed with the account",
+  });
+  ok("departing user files a content report", departingReport?.result?.reported === true,
+    JSON.stringify(departingReport).slice(0, 200));
+
+  const secondPost = await call("createForumPostCallable", token, { message: "Post before deletion" });
+  const secondPostId = secondPost?.result?.id;
+  ok("creates fresh post for deletion scrub test", !!secondPostId, JSON.stringify(secondPost).slice(0, 200));
+
   console.log("\n== account deletion ==");
   const del = await call("deleteUserData", token);
   ok("deleteUserData succeeds", !del?.error, JSON.stringify(del).slice(0, 200));
@@ -278,6 +422,26 @@ async function main() {
     (await db.collection("users").doc(uid).collection("devices").get()).size === 0);
   ok("verification email throttle is removed",
     !(await db.collection("emailVerificationRequests").doc(uid).get()).exists);
+  ok("communityPresence is removed on account deletion",
+    !(await db.collection("communityPresence").doc(uid).get()).exists);
+  ok("forumRateLimits is removed on account deletion",
+    !(await db.collection("forumRateLimits").doc(uid).get()).exists);
+  const scrubbedPost = await db.collection("forumPosts").doc(secondPostId).get();
+  ok("authored forumPosts are soft-deleted and anonymized on account deletion",
+    scrubbedPost.get("status") === "deleted"
+      && scrubbedPost.get("authorUsername") === "deleted_member"
+      && scrubbedPost.get("message") === "[removed]"
+      && scrubbedPost.get("authorUid") == null);
+  ok("coven participant record is removed on account deletion",
+    !(await db.collection("communityFocus").doc("default_global_focus").collection("participants").doc(uid).get()).exists);
+  ok("coven activity row is removed on account deletion",
+    !(await db.collection("communityActivity").doc(`default_global_focus_${uid}`).get()).exists);
+  ok("focus participantCount is decremented on account deletion",
+    (await db.collection("communityFocus").doc("default_global_focus").get()).get("participantCount") === 0);
+  ok("content reports filed by the user are removed on account deletion",
+    !(await db.collection("contentReports").doc(`forum_post_${secondUserPostId}_${uid}`).get()).exists);
+
+  await call("deleteUserData", secondUser.idToken);
 
   console.log(`\n===== ${pass} passed, ${fail} failed =====`);
   process.exit(fail ? 1 : 0);

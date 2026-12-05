@@ -651,31 +651,83 @@ export const deleteUserData = onCall(CALLABLE_OPTIONS, async (request) => {
   }
 });
 
+function requireVerifiedCommunityUid(request: { auth?: { uid?: string; token?: { email_verified?: boolean } } }): string {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign-in is required to access the Coven circle.");
+  }
+  if (request.auth?.token?.email_verified !== true) {
+    throw new HttpsError("permission-denied", "Verify your email before accessing the Coven circle.");
+  }
+  return uid;
+}
+
+function mapCommunityError(err: unknown, context: string, uid: string): HttpsError {
+  if (err instanceof HttpsError) return err;
+  const name = (err as Error)?.name ?? "";
+  const message = (err as Error)?.message ?? "Community request failed.";
+  switch (name) {
+  case "SubscriptionRequiredError":
+    return new HttpsError("permission-denied", "An active membership is required for the Coven circle.", {
+      reason: "SUBSCRIPTION_REQUIRED",
+    });
+  case "PolicyAcceptanceRequiredError":
+    return new HttpsError("failed-precondition", message, { reason: "POLICY_ACCEPTANCE_REQUIRED" });
+  case "InactiveCommunityFocusError":
+    return new HttpsError("failed-precondition", message, { reason: "INACTIVE_COMMUNITY_FOCUS" });
+  case "InvalidFocusIdError":
+  case "InvalidPresenceCoordinateError":
+  case "EmptyPostMessageError":
+  case "PostMessageTooLongError":
+  case "DisallowedPostContentError":
+  case "InvalidReportReasonError":
+  case "SelfActionNotAllowedError":
+    return new HttpsError("invalid-argument", message);
+  case "RateLimitExceededError":
+    return new HttpsError("resource-exhausted", message);
+  case "DuplicateReportError":
+    return new HttpsError("already-exists", message);
+  case "ForumPostNotFoundError":
+    return new HttpsError("not-found", message);
+  case "ForbiddenPostActionError":
+    return new HttpsError("permission-denied", message);
+  default:
+    logger.error(`${context} failed`, { uid, error: message });
+    return new HttpsError("internal", "Unable to complete Coven request right now.");
+  }
+}
+
+/**
+ * Callable: Loads the active operator-configured community focus, join state,
+ * and recent sanitized activity feed.
+ */
+export const getActiveCommunityFocusCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { getActiveCommunityFocus } = await import("./community/communityFocus");
+  const focusId = typeof request.data?.focusId === "string" ? request.data.focusId : "default_global_focus";
+
+  try {
+    return await getActiveCommunityFocus(uid, focusId, getFirestore());
+  } catch (err) {
+    throw mapCommunityError(err, "getActiveCommunityFocus", uid);
+  }
+});
+
 /**
  * Callable: Idempotently joins an active community focus and sets an intention spark.
  * Premium subscription and current policies required.
  */
 export const joinCommunityFocusCallable = onCall(CALLABLE_OPTIONS, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) {
-    throw new HttpsError("unauthenticated", "Sign-in is required to join the coven focus.");
-  }
-
+  const uid = requireVerifiedCommunityUid(request);
   const { joinCommunityFocus } = await import("./community/communityFocus");
   const focusId = typeof request.data?.focusId === "string" ? request.data.focusId : "default_global_focus";
   const coarseRegion = typeof request.data?.coarseRegion === "string" ? request.data.coarseRegion : undefined;
+  const category = typeof request.data?.category === "string" ? request.data.category : undefined;
 
   try {
-    return await joinCommunityFocus(uid, { focusId, coarseRegion }, getFirestore());
+    return await joinCommunityFocus(uid, { focusId, coarseRegion, category }, getFirestore());
   } catch (err) {
-    if ((err as Error).name === "SubscriptionRequiredError") {
-      throw new HttpsError("permission-denied", "An active membership is required to join the coven circle.");
-    }
-    if ((err as Error).name === "PolicyAcceptanceRequiredError") {
-      throw new HttpsError("failed-precondition", "Terms and privacy policies must be accepted.");
-    }
-    logger.error("joinCommunityFocus failed", { uid, error: (err as Error).message });
-    throw new HttpsError("internal", (err as Error).message);
+    throw mapCommunityError(err, "joinCommunityFocus", uid);
   }
 });
 
@@ -684,11 +736,7 @@ export const joinCommunityFocusCallable = onCall(CALLABLE_OPTIONS, async (reques
  * Returns aggregate anonymized spark positions for globe visualization without PII.
  */
 export const heartbeatCommunityPresenceCallable = onCall(CALLABLE_OPTIONS, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) {
-    throw new HttpsError("unauthenticated", "Sign-in is required for altar presence.");
-  }
-
+  const uid = requireVerifiedCommunityUid(request);
   const { heartbeatCommunityPresence } = await import("./community/communityPresence");
   const focusId = typeof request.data?.focusId === "string" ? request.data.focusId : "default_global_focus";
   const latFraction = typeof request.data?.latFraction === "number" ? request.data.latFraction : undefined;
@@ -697,11 +745,120 @@ export const heartbeatCommunityPresenceCallable = onCall(CALLABLE_OPTIONS, async
   try {
     return await heartbeatCommunityPresence(uid, { focusId, latFraction, lngFraction }, getFirestore());
   } catch (err) {
-    if ((err as Error).name === "SubscriptionRequiredError") {
-      throw new HttpsError("permission-denied", "An active membership is required.");
-    }
-    logger.error("heartbeatCommunityPresence failed", { uid, error: (err as Error).message });
-    throw new HttpsError("internal", (err as Error).message);
+    throw mapCommunityError(err, "heartbeatCommunityPresence", uid);
   }
 });
+
+/**
+ * Callable: Promptly removes the caller's ephemeral presence lease on screen exit.
+ */
+export const leaveCommunityPresenceCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { leaveCommunityPresence } = await import("./community/communityPresence");
+
+  try {
+    return await leaveCommunityPresence(uid, getFirestore());
+  } catch (err) {
+    throw mapCommunityError(err, "leaveCommunityPresence", uid);
+  }
+});
+
+/**
+ * Callable: Creates a community forum post using the author's concealed username.
+ */
+export const createForumPostCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { createForumPost } = await import("./community/communityForum");
+  const message = typeof request.data?.message === "string" ? request.data.message : "";
+
+  try {
+    return await createForumPost(uid, { message }, getFirestore());
+  } catch (err) {
+    throw mapCommunityError(err, "createForumPost", uid);
+  }
+});
+
+/**
+ * Callable: Lists recent active forum posts with cursor pagination, excluding blocked authors.
+ */
+export const listActiveForumPostsCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { listActiveForumPosts } = await import("./community/communityForum");
+  const limitCount = typeof request.data?.limit === "number" ? request.data.limit : 20;
+  const beforeMillis = typeof request.data?.beforeMillis === "number" ? request.data.beforeMillis : undefined;
+
+  try {
+    return await listActiveForumPosts(uid, getFirestore(), { limitCount, beforeMillis });
+  } catch (err) {
+    throw mapCommunityError(err, "listActiveForumPosts", uid);
+  }
+});
+
+/**
+ * Callable: Soft-deletes the caller's own forum post while preserving moderation records.
+ */
+export const deleteOwnForumPostCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { deleteOwnForumPost } = await import("./community/communityForum");
+  const postId = typeof request.data?.postId === "string" ? request.data.postId : "";
+
+  try {
+    return await deleteOwnForumPost(uid, postId, getFirestore());
+  } catch (err) {
+    throw mapCommunityError(err, "deleteOwnForumPost", uid);
+  }
+});
+
+/**
+ * Callable: Submits a deduplicated UGC content report and auto-quarantines at threshold.
+ */
+export const reportCommunityContentCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { reportCommunityContent } = await import("./community/communityForum");
+  const targetId = typeof request.data?.targetId === "string" ? request.data.targetId : "";
+  const reason = typeof request.data?.reason === "string" ? request.data.reason : "";
+  const note = typeof request.data?.note === "string" ? request.data.note : undefined;
+
+  try {
+    return await reportCommunityContent(
+      uid,
+      { targetType: "forum_post", targetId, reason, note },
+      getFirestore(),
+    );
+  } catch (err) {
+    throw mapCommunityError(err, "reportCommunityContent", uid);
+  }
+});
+
+/**
+ * Callable: Blocks the author of a forum post without exposing their UID to clients.
+ */
+export const blockCommunityUserCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { blockCommunityUserByPost } = await import("./community/communityForum");
+  const postId = typeof request.data?.postId === "string" ? request.data.postId : "";
+
+  try {
+    return await blockCommunityUserByPost(uid, postId, getFirestore());
+  } catch (err) {
+    throw mapCommunityError(err, "blockCommunityUser", uid);
+  }
+});
+
+/**
+ * Callable: Unblocks a previously blocked Coven member by concealed username.
+ */
+export const unblockCommunityUserCallable = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = requireVerifiedCommunityUid(request);
+  const { unblockCommunityUserByUsername } = await import("./community/communityForum");
+  const username = typeof request.data?.username === "string" ? request.data.username : "";
+
+  try {
+    return await unblockCommunityUserByUsername(uid, username, getFirestore());
+  } catch (err) {
+    throw mapCommunityError(err, "unblockCommunityUser", uid);
+  }
+});
+
+
 

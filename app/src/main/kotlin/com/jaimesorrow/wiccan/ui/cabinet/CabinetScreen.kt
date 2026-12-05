@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,19 +33,18 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaimesorrow.wiccan.ui.brand.WiccanEmblem
 import com.jaimesorrow.wiccan.ui.theme.WiccanPaletteColors
 import com.wiccan.app.R
@@ -97,6 +93,62 @@ val DEFAULT_CABINET_CATALOG = listOf(
         sketchGlyph = "🌾",
         section = CabinetSection.HERBS,
     ),
+    CabinetEntry(
+        id = "yarrow",
+        nameRes = R.string.cabinet_item_yarrow,
+        loreRes = R.string.cabinet_item_yarrow_lore,
+        sketchGlyph = "🌾",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "vervain",
+        nameRes = R.string.cabinet_item_vervain,
+        loreRes = R.string.cabinet_item_vervain_lore,
+        sketchGlyph = "🪻",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "chamomile",
+        nameRes = R.string.cabinet_item_chamomile,
+        loreRes = R.string.cabinet_item_chamomile_lore,
+        sketchGlyph = "🌼",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "st_johns_wort",
+        nameRes = R.string.cabinet_item_st_johns_wort,
+        loreRes = R.string.cabinet_item_st_johns_wort_lore,
+        sketchGlyph = "☀️",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "bay_laurel",
+        nameRes = R.string.cabinet_item_bay_laurel,
+        loreRes = R.string.cabinet_item_bay_laurel_lore,
+        sketchGlyph = "🍃",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "thyme",
+        nameRes = R.string.cabinet_item_thyme,
+        loreRes = R.string.cabinet_item_thyme_lore,
+        sketchGlyph = "🌱",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "frankincense",
+        nameRes = R.string.cabinet_item_frankincense,
+        loreRes = R.string.cabinet_item_frankincense_lore,
+        sketchGlyph = "🪵",
+        section = CabinetSection.HERBS,
+    ),
+    CabinetEntry(
+        id = "myrrh",
+        nameRes = R.string.cabinet_item_myrrh,
+        loreRes = R.string.cabinet_item_myrrh_lore,
+        sketchGlyph = "🪐",
+        section = CabinetSection.HERBS,
+    ),
     // Crystals & Stones
     CabinetEntry(
         id = "clear_quartz",
@@ -124,6 +176,69 @@ val DEFAULT_CABINET_CATALOG = listOf(
         nameRes = R.string.cabinet_item_selenite,
         loreRes = R.string.cabinet_item_selenite_lore,
         sketchGlyph = "🌙",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "moonstone",
+        nameRes = R.string.cabinet_item_moonstone,
+        loreRes = R.string.cabinet_item_moonstone_lore,
+        sketchGlyph = "🌙",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "obsidian",
+        nameRes = R.string.cabinet_item_obsidian,
+        loreRes = R.string.cabinet_item_obsidian_lore,
+        sketchGlyph = "⬛",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "rose_quartz",
+        nameRes = R.string.cabinet_item_rose_quartz,
+        loreRes = R.string.cabinet_item_rose_quartz_lore,
+        sketchGlyph = "🌸",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "citrine",
+        nameRes = R.string.cabinet_item_citrine,
+        loreRes = R.string.cabinet_item_citrine_lore,
+        sketchGlyph = "☀️",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "labradorite",
+        nameRes = R.string.cabinet_item_labradorite,
+        loreRes = R.string.cabinet_item_labradorite_lore,
+        sketchGlyph = "🌌",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "carnelian",
+        nameRes = R.string.cabinet_item_carnelian,
+        loreRes = R.string.cabinet_item_carnelian_lore,
+        sketchGlyph = "🧡",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "lapis_lazuli",
+        nameRes = R.string.cabinet_item_lapis_lazuli,
+        loreRes = R.string.cabinet_item_lapis_lazuli_lore,
+        sketchGlyph = "🔷",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "smoky_quartz",
+        nameRes = R.string.cabinet_item_smoky_quartz,
+        loreRes = R.string.cabinet_item_smoky_quartz_lore,
+        sketchGlyph = "🪨",
+        section = CabinetSection.CRYSTALS,
+    ),
+    CabinetEntry(
+        id = "tigers_eye",
+        nameRes = R.string.cabinet_item_tigers_eye,
+        loreRes = R.string.cabinet_item_tigers_eye_lore,
+        sketchGlyph = "🐅",
         section = CabinetSection.CRYSTALS,
     ),
     // Tools & Vessels
@@ -155,6 +270,41 @@ val DEFAULT_CABINET_CATALOG = listOf(
         sketchGlyph = "💨",
         section = CabinetSection.VESSELS,
     ),
+    CabinetEntry(
+        id = "besom",
+        nameRes = R.string.cabinet_item_besom,
+        loreRes = R.string.cabinet_item_besom_lore,
+        sketchGlyph = "🧹",
+        section = CabinetSection.VESSELS,
+    ),
+    CabinetEntry(
+        id = "wand",
+        nameRes = R.string.cabinet_item_wand,
+        loreRes = R.string.cabinet_item_wand_lore,
+        sketchGlyph = "🪄",
+        section = CabinetSection.VESSELS,
+    ),
+    CabinetEntry(
+        id = "pentacle",
+        nameRes = R.string.cabinet_item_pentacle,
+        loreRes = R.string.cabinet_item_pentacle_lore,
+        sketchGlyph = "⭐",
+        section = CabinetSection.VESSELS,
+    ),
+    CabinetEntry(
+        id = "bell",
+        nameRes = R.string.cabinet_item_bell,
+        loreRes = R.string.cabinet_item_bell_lore,
+        sketchGlyph = "🔔",
+        section = CabinetSection.VESSELS,
+    ),
+    CabinetEntry(
+        id = "mortar_pestle",
+        nameRes = R.string.cabinet_item_mortar_pestle,
+        loreRes = R.string.cabinet_item_mortar_pestle_lore,
+        sketchGlyph = "🥣",
+        section = CabinetSection.VESSELS,
+    ),
 )
 
 /**
@@ -165,29 +315,49 @@ val DEFAULT_CABINET_CATALOG = listOf(
  * Includes pulldown selector bars for choosing an ingredient or stone to view its sketch drawing,
  * historical lore, and uses/applications, alongside the personal inventory checklist.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CabinetScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: CabinetViewModel = hiltViewModel(),
 ) {
-    val parchmentBg = WiccanPaletteColors.Parchment.Background // #EAE0CD
-    val parchmentInk = WiccanPaletteColors.Parchment.Ink // #2F2418
-    val parchmentBorder = WiccanPaletteColors.Parchment.Border // #423425
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CabinetScreenContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
 
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val inventoryChecked = remember { mutableStateMapOf<String, Boolean>() }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CabinetScreenContent(
+    state: CabinetUiState,
+    onEvent: (CabinetUiEvent) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val parchmentBg = WiccanPaletteColors.Parchment.Background
+    val parchmentInk = WiccanPaletteColors.Parchment.Ink
+    val parchmentBorder = WiccanPaletteColors.Parchment.Border
+    val cardSurface = WiccanPaletteColors.Parchment.Card
+    val insetSurface = WiccanPaletteColors.Parchment.Inset
+
     val scrollState = rememberScrollState()
-
     val herbsList = remember { DEFAULT_CABINET_CATALOG.filter { it.section == CabinetSection.HERBS } }
     val crystalsList = remember { DEFAULT_CABINET_CATALOG.filter { it.section == CabinetSection.CRYSTALS } }
 
-    var selectedHerb by remember { mutableStateOf(herbsList.first()) }
-    var selectedCrystal by remember { mutableStateOf(crystalsList.first()) }
+    val selectedHerb = remember(state.selectedHerbId) {
+        herbsList.firstOrNull { it.id == state.selectedHerbId } ?: herbsList.first()
+    }
+    val selectedCrystal = remember(state.selectedCrystalId) {
+        crystalsList.firstOrNull { it.id == state.selectedCrystalId } ?: crystalsList.first()
+    }
     var herbDropdownExpanded by remember { mutableStateOf(false) }
     var crystalDropdownExpanded by remember { mutableStateOf(false) }
 
-    val activeSection = when (selectedTabIndex) {
+    val activeSection = when (state.selectedTabIndex) {
         0 -> CabinetSection.HERBS
         1 -> CabinetSection.CRYSTALS
         else -> CabinetSection.VESSELS
@@ -217,7 +387,7 @@ fun CabinetScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.back),
+                    text = stringResource(R.string.settings_back),
                     color = parchmentInk,
                     style = MaterialTheme.typography.labelLarge,
                     fontFamily = FontFamily.Serif,
@@ -254,13 +424,13 @@ fun CabinetScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF3EBDD), RoundedCornerShape(8.dp))
+                    .background(cardSurface, RoundedCornerShape(8.dp))
                     .border(1.dp, parchmentBorder, RoundedCornerShape(8.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.cabinet_tab_herbs) + " & Botanicals Apothecary",
+                    text = stringResource(R.string.cabinet_herbs_index_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = parchmentInk,
                     fontFamily = FontFamily.Serif,
@@ -288,13 +458,13 @@ fun CabinetScreen(
                     ExposedDropdownMenu(
                         expanded = herbDropdownExpanded,
                         onDismissRequest = { herbDropdownExpanded = false },
-                        modifier = Modifier.background(Color(0xFFF3EBDD)),
+                        modifier = Modifier.background(cardSurface),
                     ) {
                         herbsList.forEach { item ->
                             DropdownMenuItem(
                                 text = { Text(stringResource(item.nameRes), color = parchmentInk) },
                                 onClick = {
-                                    selectedHerb = item
+                                    onEvent(CabinetUiEvent.SelectHerb(item.id))
                                     herbDropdownExpanded = false
                                 },
                             )
@@ -302,11 +472,10 @@ fun CabinetScreen(
                     }
                 }
 
-                // Selected Herb sketch drawing & lore
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFE5DAC7), RoundedCornerShape(6.dp))
+                        .background(insetSurface, RoundedCornerShape(6.dp))
                         .border(1.dp, parchmentBorder.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -336,13 +505,13 @@ fun CabinetScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF3EBDD), RoundedCornerShape(8.dp))
+                    .background(cardSurface, RoundedCornerShape(8.dp))
                     .border(1.dp, parchmentBorder, RoundedCornerShape(8.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.cabinet_tab_crystals) + " & Stones Index",
+                    text = stringResource(R.string.cabinet_crystals_index_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = parchmentInk,
                     fontFamily = FontFamily.Serif,
@@ -370,13 +539,13 @@ fun CabinetScreen(
                     ExposedDropdownMenu(
                         expanded = crystalDropdownExpanded,
                         onDismissRequest = { crystalDropdownExpanded = false },
-                        modifier = Modifier.background(Color(0xFFF3EBDD)),
+                        modifier = Modifier.background(cardSurface),
                     ) {
                         crystalsList.forEach { item ->
                             DropdownMenuItem(
                                 text = { Text(stringResource(item.nameRes), color = parchmentInk) },
                                 onClick = {
-                                    selectedCrystal = item
+                                    onEvent(CabinetUiEvent.SelectCrystal(item.id))
                                     crystalDropdownExpanded = false
                                 },
                             )
@@ -384,11 +553,10 @@ fun CabinetScreen(
                     }
                 }
 
-                // Selected Crystal sketch drawing & lore
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFE5DAC7), RoundedCornerShape(6.dp))
+                        .background(insetSurface, RoundedCornerShape(6.dp))
                         .border(1.dp, parchmentBorder.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -414,9 +582,9 @@ fun CabinetScreen(
                 }
             }
 
-            // Inventory Checklist Section
+            // Inventory Checklist Section (persisted offline per account in Room)
             Text(
-                text = "Your Cabinet Inventory",
+                text = stringResource(R.string.cabinet_inventory_header),
                 style = MaterialTheme.typography.titleMedium,
                 color = parchmentInk,
                 fontFamily = FontFamily.Serif,
@@ -424,12 +592,12 @@ fun CabinetScreen(
             )
 
             TabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = Color(0xFFE5DAC7),
+                selectedTabIndex = state.selectedTabIndex,
+                containerColor = insetSurface,
                 contentColor = parchmentInk,
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
-                        Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                        Modifier.tabIndicatorOffset(tabPositions[state.selectedTabIndex]),
                         color = parchmentBorder,
                     )
                 },
@@ -438,18 +606,18 @@ fun CabinetScreen(
                     .border(1.dp, parchmentBorder, RoundedCornerShape(8.dp)),
             ) {
                 Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { selectedTabIndex = 0 },
+                    selected = state.selectedTabIndex == 0,
+                    onClick = { onEvent(CabinetUiEvent.SelectTab(0)) },
                     text = { Text(stringResource(R.string.cabinet_tab_herbs), color = parchmentInk) },
                 )
                 Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { selectedTabIndex = 1 },
+                    selected = state.selectedTabIndex == 1,
+                    onClick = { onEvent(CabinetUiEvent.SelectTab(1)) },
                     text = { Text(stringResource(R.string.cabinet_tab_crystals), color = parchmentInk) },
                 )
                 Tab(
-                    selected = selectedTabIndex == 2,
-                    onClick = { selectedTabIndex = 2 },
+                    selected = state.selectedTabIndex == 2,
+                    onClick = { onEvent(CabinetUiEvent.SelectTab(2)) },
                     text = { Text(stringResource(R.string.cabinet_tab_vessels), color = parchmentInk) },
                 )
             }
@@ -459,19 +627,21 @@ fun CabinetScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 currentInventoryEntries.forEach { item ->
-                    val isChecked = inventoryChecked[item.id] ?: false
+                    val isChecked = item.id in state.checkedItemIds
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFF3EBDD), RoundedCornerShape(6.dp))
+                            .background(cardSurface, RoundedCornerShape(6.dp))
                             .border(1.dp, parchmentBorder.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
-                            .clickable { inventoryChecked[item.id] = !isChecked }
+                            .clickable { onEvent(CabinetUiEvent.ToggleItemChecked(item.id, !isChecked)) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
                             checked = isChecked,
-                            onCheckedChange = { checked -> inventoryChecked[item.id] = checked },
+                            onCheckedChange = { checked ->
+                                onEvent(CabinetUiEvent.ToggleItemChecked(item.id, checked))
+                            },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = parchmentBorder,
                                 checkmarkColor = parchmentBg,

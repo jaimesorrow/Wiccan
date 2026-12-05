@@ -2,25 +2,46 @@ import { Firestore, Timestamp } from "firebase-admin/firestore";
 import { assertCurrentPoliciesAccepted } from "../acceptTerms";
 import { hasSubscriptionAccess } from "../subscriptionAccess";
 import { SubscriptionRequiredError } from "../contentRepositoryPort";
+import { InactiveCommunityFocusError, parseFocusId } from "./communityFocus";
 
 export interface HeartbeatPresenceInput {
   focusId: string;
   coarseRegion?: string;
-  latFraction?: number; // Normalized 0..1 for coarse visual dot
-  lngFraction?: number; // Normalized 0..1 for coarse visual dot
+  latFraction?: number; // Normalized -1..1 for coarse visual dot
+  lngFraction?: number; // Normalized -1..1 for coarse visual dot
 }
 
 export interface EphemeralPresenceResult {
   registered: boolean;
   activePresenceCount: number;
+  sampleCapped: boolean;
   dots: Array<{ x: number; y: number }>;
 }
 
+export class InvalidPresenceCoordinateError extends Error {
+  constructor() {
+    super("Presence coordinates must be finite values within [-1, 1].");
+    this.name = "InvalidPresenceCoordinateError";
+  }
+}
+
 const TTL_WINDOW_MILLIS = 3 * 60 * 1000; // 3 minutes TTL
+const PRESENCE_SAMPLE_LIMIT = 200;
+
+function parseCoarseCoordinate(value: unknown): number | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "number" || !Number.isFinite(value) || value < -1 || value > 1) {
+    throw new InvalidPresenceCoordinateError();
+  }
+  return Math.round(value * 100) / 100;
+}
 
 /**
  * Updates an ephemeral presence record for community altar visualization.
- * Returns randomized/coarse visual coordinate dots for aggregate display without exposing PII.
+ * Validates active focus and coordinate bounds, excludes expired leases even
+ * before Firestore TTL deletes them, and returns coarse visual dots without PII.
  */
 export async function heartbeatCommunityPresence(
   uid: string,
@@ -28,10 +49,9 @@ export async function heartbeatCommunityPresence(
   firestore: Firestore,
   nowMillis = Date.now(),
 ): Promise<EphemeralPresenceResult> {
-  const { focusId, latFraction, lngFraction } = input;
-  if (!focusId || typeof focusId !== "string") {
-    throw new Error("Invalid focusId provided.");
-  }
+  const focusId = parseFocusId(input.focusId);
+  const roundedX = parseCoarseCoordinate(input.latFraction);
+  const roundedY = parseCoarseCoordinate(input.lngFraction);
 
   const userRef = firestore.collection("users").doc(uid);
   const userDoc = await userRef.get();
@@ -50,6 +70,11 @@ export async function heartbeatCommunityPresence(
     }),
   });
 
+  const focusDoc = await firestore.collection("communityFocus").doc(focusId).get();
+  if (!focusDoc.exists || focusDoc.data()?.status !== "active") {
+    throw new InactiveCommunityFocusError(focusId);
+  }
+
   const presenceRef = firestore.collection("communityPresence").doc(uid);
   const expiresAtMillis = nowMillis + TTL_WINDOW_MILLIS;
 
@@ -57,17 +82,16 @@ export async function heartbeatCommunityPresence(
     focusId,
     updatedAt: Timestamp.fromMillis(nowMillis),
     expiresAt: Timestamp.fromMillis(expiresAtMillis),
-    // Round coarse fractions to 2 decimal places to avoid fine-grained tracking
-    x: typeof latFraction === "number" ? Math.round(latFraction * 100) / 100 : null,
-    y: typeof lngFraction === "number" ? Math.round(lngFraction * 100) / 100 : null,
+    x: roundedX,
+    y: roundedY,
   });
 
-  // Query recent active presence within TTL window
+  // Query recent active presence within TTL window (excludes expired rows immediately).
   const activeSnap = await firestore
     .collection("communityPresence")
     .where("focusId", "==", focusId)
     .where("expiresAt", ">", Timestamp.fromMillis(nowMillis))
-    .limit(200)
+    .limit(PRESENCE_SAMPLE_LIMIT)
     .get();
 
   const dots: Array<{ x: number; y: number }> = [];
@@ -81,6 +105,18 @@ export async function heartbeatCommunityPresence(
   return {
     registered: true,
     activePresenceCount: activeSnap.size,
+    sampleCapped: activeSnap.size >= PRESENCE_SAMPLE_LIMIT,
     dots,
   };
+}
+
+/**
+ * Promptly removes the caller's ephemeral presence lease when leaving the altar screen.
+ */
+export async function leaveCommunityPresence(
+  uid: string,
+  firestore: Firestore,
+): Promise<{ left: boolean }> {
+  await firestore.collection("communityPresence").doc(uid).delete();
+  return { left: true };
 }

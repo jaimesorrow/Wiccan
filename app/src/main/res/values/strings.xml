@@ -13,7 +13,7 @@
     <string name="auth_begin_path">Begin your path.</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="auth_confirm_password">Confirm password</string>
-    <string name="default_web_client_id">773049423031-4u8g6b2tnhltneegekdets13000l02c5.apps.googleusercontent.com</string>
+    <string name="default_web_client_id" translatable="false">773049423031-4u8g6b2tnhltneegekdets13000l02c5.apps.googleusercontent.com</string>
     <string name="auth_create_account">Create Account</string>
     <string name="auth_sign_in">Sign In</string>
     <string name="auth_have_account">Already have an account? Sign in</string>
@@ -461,6 +461,22 @@
     <string name="cabinet_item_mugwort_lore">Held in lunar lore as an herb of the hedge witch and twilight dreaming.</string>
     <string name="cabinet_item_sage">White Sage (Salvia apiana)</string>
     <string name="cabinet_item_sage_lore">Revered in indigenous and folk cleansing rites; always harvest or source ethically.</string>
+    <string name="cabinet_item_yarrow">Yarrow (Achillea millefolium)</string>
+    <string name="cabinet_item_yarrow_lore">Ancient battlefield hedge herb for psychic boundaries, divination, and brave heart.</string>
+    <string name="cabinet_item_vervain">Vervain (Verbena officinalis)</string>
+    <string name="cabinet_item_vervain_lore">Sacred druidic herb of enchantment, circle consecration, and poetic inspiration.</string>
+    <string name="cabinet_item_chamomile">Chamomile (Matricaria chamomilla)</string>
+    <string name="cabinet_item_chamomile_lore">Gentle solar herb linked to uncrossing, steady abundance, and tranquil calm.</string>
+    <string name="cabinet_item_st_johns_wort">St. John\'s Wort (Hypericum perforatum)</string>
+    <string name="cabinet_item_st_johns_wort_lore">Midsummer solar herb traditionally hung over doorways for spiritual warding.</string>
+    <string name="cabinet_item_bay_laurel">Bay Laurel (Laurus nobilis)</string>
+    <string name="cabinet_item_bay_laurel_lore">Associated with Apollo and Pythia; written upon for wish-craft and prophetic insight.</string>
+    <string name="cabinet_item_thyme">Thyme (Thymus vulgaris)</string>
+    <string name="cabinet_item_thyme_lore">Historic faerie herb burned to banish sorrow, bolster courage, and invite sweet dreams.</string>
+    <string name="cabinet_item_frankincense">Frankincense Resin (Boswellia)</string>
+    <string name="cabinet_item_frankincense_lore">Solar consecrated resin used across millennia to elevate sacred ritual vibration.</string>
+    <string name="cabinet_item_myrrh">Myrrh Resin (Commiphora)</string>
+    <string name="cabinet_item_myrrh_lore">Saturnian resin of ancient temple sanctification, grief honoring, and protection.</string>
     <string name="cabinet_item_clear_quartz">Clear Quartz</string>
     <string name="cabinet_item_clear_quartz_lore">Recognized across centuries as a symbol of clarity, focus, and illumination.</string>
     <string name="cabinet_item_amethyst">Amethyst</string>
@@ -469,6 +485,24 @@
     <string name="cabinet_item_tourmaline_lore">Valued in earthy rituals as an emblem of grounding and energetic boundaries.</string>
     <string name="cabinet_item_selenite">Selenite</string>
     <string name="cabinet_item_selenite_lore">Named after the Greek moon goddess Selene; evokes stillness and lunar reflection.</string>
+    <string name="cabinet_item_moonstone">Moonstone</string>
+    <string name="cabinet_item_moonstone_lore">Sacred to the triple goddess; attunes workings to tidal cycles and psychic intuition.</string>
+    <string name="cabinet_item_obsidian">Black Obsidian</string>
+    <string name="cabinet_item_obsidian_lore">Volcanic glass mirror traditionally used for shadow integration and scrying truth.</string>
+    <string name="cabinet_item_rose_quartz">Rose Quartz</string>
+    <string name="cabinet_item_rose_quartz_lore">Gentle stone of heart-attuned compassion, unconditional self-worth, and emotional peace.</string>
+    <string name="cabinet_item_citrine">Citrine</string>
+    <string name="cabinet_item_citrine_lore">Warm solar quartz associated with joyful vitality, creative abundance, and optimism.</string>
+    <string name="cabinet_item_labradorite">Labradorite</string>
+    <string name="cabinet_item_labradorite_lore">Stone of the northern lights and mystical awakening; shields the aura during rites.</string>
+    <string name="cabinet_item_carnelian">Carnelian</string>
+    <string name="cabinet_item_carnelian_lore">Fiery sacral stone of courage, passionate action, and elemental warmth.</string>
+    <string name="cabinet_item_lapis_lazuli">Lapis Lazuli</string>
+    <string name="cabinet_item_lapis_lazuli_lore">Celestial indigo stone speckled with golden pyrite; revered in ancient rites of wisdom.</string>
+    <string name="cabinet_item_smoky_quartz">Smoky Quartz</string>
+    <string name="cabinet_item_smoky_quartz_lore">Earth-anchor stone for absorbing dense energy and restoring rooted stability.</string>
+    <string name="cabinet_item_tigers_eye">Tiger\'s Eye</string>
+    <string name="cabinet_item_tigers_eye_lore">Golden-banded talisman of practical discernment, fierce focus, and steady courage.</string>
     <string name="cabinet_item_athame">Ritual Athame</string>
     <string name="cabinet_item_athame_lore">A traditional ritual blade used to direct personal energy, never for physical cutting.</string>
     <string name="cabinet_item_cauldron">Cast Iron Cauldron</string>
@@ -477,6 +511,16 @@
     <string name="cabinet_item_chalice_lore">Associated with water, hospitality, and sacred toasts under the full moon.</string>
     <string name="cabinet_item_censer">Brass Censer</string>
     <string name="cabinet_item_censer_lore">Vessel for incense and resins, representing the breath of air and elemental smoke.</string>
+    <string name="cabinet_item_besom">Ritual Besom</string>
+    <string name="cabinet_item_besom_lore">Consecrated broom crafted of birch and ash, used to sweep away stagnant energy.</string>
+    <string name="cabinet_item_wand">Carved Wand</string>
+    <string name="cabinet_item_wand_lore">Traditional wooden instrument for channeling personal intention and sacred elements.</string>
+    <string name="cabinet_item_pentacle">Altar Pentacle</string>
+    <string name="cabinet_item_pentacle_lore">Earth disk inscribed with the five-pointed star for consecrating herbs, salt, and water.</string>
+    <string name="cabinet_item_bell">Altar Bell</string>
+    <string name="cabinet_item_bell_lore">Clear metallic chime used to cleanse circle vibrations and mark ritual boundaries.</string>
+    <string name="cabinet_item_mortar_pestle">Mortar &amp; Pestle</string>
+    <string name="cabinet_item_mortar_pestle_lore">Stone or wood mortar used for hand-grinding spell powders, salts, and botanical resins.</string>
 
     <!-- Coven & Community Altar -->
     <string name="coven_title">The Coven Circle</string>
@@ -487,8 +531,8 @@
     <string name="coven_sparks_count">%1$d Sparks Ignited Worldwide</string>
     <string name="coven_ignite_spark_button">Ignite Your Spark &amp; Set Intention</string>
     <string name="coven_spark_ignited">Your Intention Spark is Lit</string>
-    <string name="coven_privacy_title">Sacred Privacy &amp; Anonymity</string>
-    <string name="coven_privacy_desc">Participation in the Coven altar shares only anonymous aggregate spark counts. Exact coordinates and personal identities are never broadcast.</string>
+    <string name="coven_privacy_title">Sacred Privacy</string>
+    <string name="coven_privacy_desc">Your username is shown on forum posts and activity. Your real name is never shown. Presence on the globe appears as anonymous dots.</string>
     <string name="coven_ambient_candle_title">Altar Candle Flame</string>
     <string name="coven_ambient_candle_playing">Candle Ambient Sound Playing</string>
     <string name="coven_ambient_candle_muted">Candle Ambient Sound Muted</string>
@@ -502,4 +546,75 @@
     <string name="coven_forum_post_hint">Share an intention or reflection with the circle…</string>
     <string name="coven_forum_post_button">Post to Circle</string>
     <string name="coven_forum_concealed_author">Coven Seeker · @%1$s</string>
+
+    <!-- Cabinet persisted inventory & section headers -->
+    <string name="cabinet_herbs_index_title">Herbs &amp; Botanicals Index</string>
+    <string name="cabinet_crystals_index_title">Crystals &amp; Stones Index</string>
+    <string name="cabinet_inventory_header">Your Cabinet Inventory</string>
+
+    <!-- Spell Crafting persistence, Flow Mode steps, and traditional correspondences -->
+    <string name="spellcraft_saved_spells_header">Saved Personal Spells</string>
+    <string name="spellcraft_saved_spells_empty">Spells you craft and save on this device appear here.</string>
+    <string name="spellcraft_new_spell_button">New Spell</string>
+    <string name="spellcraft_delete_spell_button">Remove</string>
+    <string name="spellcraft_saved_confirmation">Spell saved to your personal grimoire on this device.</string>
+    <string name="spellcraft_flow_step_1_title">Step I of IV: Ground &amp; Prepare</string>
+    <string name="spellcraft_flow_step_1_prompt">Settle your breath, clear your workspace, and bring your written tools and intention into quiet focus.</string>
+    <string name="spellcraft_flow_step_2_title">Step II of IV: The Intention</string>
+    <string name="spellcraft_flow_step_2_prompt">Hold your stated intention clearly in mind without rushing. Notice the rhythm of your breath as the candle burns.</string>
+    <string name="spellcraft_flow_step_3_title">Step III of IV: Speak the Words</string>
+    <string name="spellcraft_flow_step_3_prompt">Read or speak your incantation aloud at an unhurried pace, letting each phrase settle in stillness.</string>
+    <string name="spellcraft_flow_step_4_title">Step IV of IV: Close &amp; Ground</string>
+    <string name="spellcraft_flow_step_4_prompt">Snuff your candle safely, release the circle, and note any reflections in your journal.</string>
+    <string name="spellcraft_flow_complete_button">Finish Ritual</string>
+    <string name="spellcraft_flow_pause_timer">Pause Timer</string>
+    <string name="spellcraft_flow_resume_timer">Resume Timer</string>
+    <string name="spellcraft_flow_reset_timer">Reset</string>
+    <string name="spellcraft_correspondence_disclaimer">Traditional folklore correspondences for reflection only; no outcomes are guaranteed.</string>
+    <string name="spellcraft_suggestion_protection_botanical">Botanical: Rosemary or St. John\'s Wort (traditional threshold herbs)</string>
+    <string name="spellcraft_suggestion_protection_crystal">Crystal: Black Tourmaline or Smoky Quartz (grounding &amp; boundaries)</string>
+    <string name="spellcraft_suggestion_protection_moon">Timing: Waning or Dark Moon (clearing &amp; warding)</string>
+    <string name="spellcraft_suggestion_peace_botanical">Botanical: Lavender or Chamomile (calm &amp; quiet rest)</string>
+    <string name="spellcraft_suggestion_peace_crystal">Crystal: Amethyst or Rose Quartz (gentle stillness)</string>
+    <string name="spellcraft_suggestion_peace_moon">Timing: Waning Gibbous or Balsamic Moon (unwinding)</string>
+    <string name="spellcraft_suggestion_clarity_botanical">Botanical: Mugwort or Bay Laurel (focus &amp; reflection)</string>
+    <string name="spellcraft_suggestion_clarity_crystal">Crystal: Clear Quartz or Lapis Lazuli (discernment)</string>
+    <string name="spellcraft_suggestion_clarity_moon">Timing: Full Moon (illumination &amp; insight)</string>
+    <string name="spellcraft_suggestion_abundance_botanical">Botanical: Thyme or Frankincense (steady renewal)</string>
+    <string name="spellcraft_suggestion_abundance_crystal">Crystal: Citrine or Tiger\'s Eye (practical momentum)</string>
+    <string name="spellcraft_suggestion_abundance_moon">Timing: Waxing Crescent or First Quarter Moon (building)</string>
+
+    <!-- Coven live presence, activity, and UGC safety controls -->
+    <string name="coven_presence_count">%1$d practitioners currently at the altar</string>
+    <string name="coven_presence_count_capped">%1$d+ practitioners currently at the altar (showing sample)</string>
+    <string name="coven_presence_empty">No other active sparks at this moment — you are holding the flame.</string>
+    <string name="coven_focus_inactive_title">Quiet Between Circles</string>
+    <string name="coven_focus_inactive_desc">No shared global focus is active right now. Check back soon when the next seasonal circle opens.</string>
+    <string name="coven_recent_activity_header">Recent Circle Sparks</string>
+    <string name="coven_activity_spark_ignited">@%1$s lit a spark at the altar</string>
+    <string name="coven_forum_empty">No circle posts yet. Share the first reflection above.</string>
+    <string name="coven_forum_loading">Gathering circle reflections…</string>
+    <string name="coven_forum_load_more">Load older posts</string>
+    <string name="coven_forum_delete_post">Delete</string>
+    <string name="coven_forum_report_post">Report</string>
+    <string name="coven_forum_block_user">Block</string>
+    <string name="coven_forum_report_dialog_title">Report post for review</string>
+    <string name="coven_forum_report_reason_harassment">Harassment or abuse</string>
+    <string name="coven_forum_report_reason_hate_speech">Hate speech</string>
+    <string name="coven_forum_report_reason_spam">Spam or solicitation</string>
+    <string name="coven_forum_report_reason_unsafe_advice">Unsafe or harmful advice</string>
+    <string name="coven_forum_report_reason_other">Other concern</string>
+    <string name="coven_forum_report_submitted">Thank you. This post has been submitted for moderation review.</string>
+    <string name="coven_forum_report_quarantined">This post has been hidden pending moderation review.</string>
+    <string name="coven_forum_post_deleted">Your post was removed.</string>
+    <string name="coven_forum_user_blocked">Blocked @%1$s. Their posts are now hidden from your feed.</string>
+    <string name="coven_forum_block_confirm_title">Block @%1$s?</string>
+    <string name="coven_forum_block_confirm_body">Posts from @%1$s will immediately be hidden from your Coven Circle feed.</string>
+    <string name="coven_forum_block_confirm_action">Block Member</string>
+    <string name="coven_subscription_required_title">Wiccan Premium Required</string>
+    <string name="coven_subscription_required_body">An active Wiccan subscription or free trial is required to join the Coven Circle and Community Forum.</string>
+    <string name="coven_subscription_open_paywall">View Membership Options</string>
+    <string name="coven_retry_button">Try Again</string>
+    <string name="coven_volume_label">Candle Volume</string>
+    <string name="coven_just_now">Just now</string>
 </resources>
