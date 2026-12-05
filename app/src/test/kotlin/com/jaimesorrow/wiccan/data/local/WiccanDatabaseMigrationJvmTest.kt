@@ -31,6 +31,9 @@ class WiccanDatabaseMigrationJvmTest {
     @Test
     fun `version 5 installations keep the lesson when illustration columns are added`() = migrateLegacyDatabase(5)
 
+    @Test
+    fun `version 7 installations gain personal_spells and cabinet_inventory tables`() = migrateLegacyDatabase(7)
+
     private fun migrateLegacyDatabase(version: Int) {
         val context = RuntimeEnvironment.getApplication()
         val name = "lesson-migration-v$version.db"
@@ -86,6 +89,22 @@ class WiccanDatabaseMigrationJvmTest {
             migrated.query("SELECT reflection FROM cached_daily_content").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Which boundary matters?", it.getString(0))
+            }
+            migrated.execSQL(
+                "INSERT INTO personal_spells (id, userId, title, intention, incantation, updatedAtMillis) " +
+                    "VALUES ('spell-1', 'uid-1', 'Evening Calm', 'Peace', 'Breathe slow', 1000)",
+            )
+            migrated.query("SELECT title FROM personal_spells WHERE id = 'spell-1'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Evening Calm", it.getString(0))
+            }
+            migrated.execSQL(
+                "INSERT INTO cabinet_inventory (userId, itemId, checked, updatedAtMillis) " +
+                    "VALUES ('uid-1', 'rosemary', 1, 1000)",
+            )
+            migrated.query("SELECT checked FROM cabinet_inventory WHERE userId = 'uid-1' AND itemId = 'rosemary'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
             }
         } finally {
             database.close()

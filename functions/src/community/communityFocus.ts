@@ -3,6 +3,9 @@ import { assertCurrentPoliciesAccepted } from "../acceptTerms";
 import { hasSubscriptionAccess } from "../subscriptionAccess";
 import { SubscriptionRequiredError } from "../contentRepositoryPort";
 
+const FOCUS_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+const ACTIVITY_TTL_MILLIS = 24 * 60 * 60 * 1000; // 24 hours
+
 export interface JoinCommunityFocusInput {
   focusId: string;
   coarseRegion?: string;
@@ -15,11 +18,125 @@ export interface JoinCommunityFocusResult {
   participantCount: number;
 }
 
+export interface CommunityActivityItem {
+  id: string;
+  username: string;
+  actionType: string;
+  createdAtMillis: number;
+}
+
+export interface ActiveCommunityFocusResult {
+  focusId: string;
+  active: boolean;
+  title: string;
+  summary: string;
+  participantCount: number;
+  hasJoined: boolean;
+  recentActivity: CommunityActivityItem[];
+}
+
+export class InvalidFocusIdError extends Error {
+  constructor() {
+    super("Invalid focusId provided.");
+    this.name = "InvalidFocusIdError";
+  }
+}
+
 export class InactiveCommunityFocusError extends Error {
   constructor(focusId: string) {
     super(`Community focus '${focusId}' is not active.`);
     this.name = "InactiveCommunityFocusError";
   }
+}
+
+export function parseFocusId(raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new InvalidFocusIdError();
+  }
+  const trimmed = raw.trim();
+  if (!FOCUS_ID_PATTERN.test(trimmed)) {
+    throw new InvalidFocusIdError();
+  }
+  return trimmed;
+}
+
+/**
+ * Loads the active operator-configured community focus, the caller's join state,
+ * and recent sanitized non-expired activity rows.
+ */
+export async function getActiveCommunityFocus(
+  uid: string,
+  rawFocusId: string,
+  firestore: Firestore,
+  nowMillis = Date.now(),
+): Promise<ActiveCommunityFocusResult> {
+  const focusId = parseFocusId(rawFocusId);
+
+  const userDoc = await firestore.collection("users").doc(uid).get();
+  if (!userDoc.exists) {
+    throw new SubscriptionRequiredError();
+  }
+  const userData = userDoc.data();
+  if (!hasSubscriptionAccess(userData, nowMillis)) {
+    throw new SubscriptionRequiredError();
+  }
+
+  await assertCurrentPoliciesAccepted(uid, {
+    getAcceptedPolicyVersions: async () => ({
+      termsVersion: userData?.acceptedTermsVersion ?? 0,
+      privacyVersion: userData?.acceptedPrivacyVersion ?? 0,
+    }),
+  });
+
+  const focusRef = firestore.collection("communityFocus").doc(focusId);
+  const [focusDoc, participantDoc] = await Promise.all([
+    focusRef.get(),
+    focusRef.collection("participants").doc(uid).get(),
+  ]);
+
+  if (!focusDoc.exists || focusDoc.data()?.status !== "active") {
+    return {
+      focusId,
+      active: false,
+      title: "",
+      summary: "",
+      participantCount: 0,
+      hasJoined: false,
+      recentActivity: [],
+    };
+  }
+
+  const focusData = focusDoc.data();
+  const activitySnap = await firestore
+    .collection("communityActivity")
+    .where("focusId", "==", focusId)
+    .where("expiresAt", ">", Timestamp.fromMillis(nowMillis))
+    .orderBy("expiresAt", "desc")
+    .limit(12)
+    .get();
+
+  const recentActivity: CommunityActivityItem[] = [];
+  activitySnap.forEach((doc) => {
+    const data = doc.data();
+    recentActivity.push({
+      id: doc.id,
+      username: typeof data.username === "string" && data.username.trim()
+        ? data.username.trim()
+        : "coven_seeker",
+      actionType: typeof data.actionType === "string" ? data.actionType : "spark_ignited",
+      createdAtMillis: data.createdAt?.toMillis?.() ?? nowMillis,
+    });
+  });
+
+  return {
+    focusId,
+    active: true,
+    title: typeof focusData?.title === "string" ? focusData.title : "",
+    summary: typeof focusData?.summary === "string" ? focusData.summary : "",
+    participantCount: Math.max(0, Number(focusData?.participantCount ?? 0)),
+    hasJoined: participantDoc.exists,
+    recentActivity,
+  };
 }
 
 /**
@@ -32,14 +149,13 @@ export async function joinCommunityFocus(
   firestore: Firestore,
   nowMillis = Date.now(),
 ): Promise<JoinCommunityFocusResult> {
-  const { focusId, coarseRegion, category } = input;
-  if (!focusId || typeof focusId !== "string") {
-    throw new Error("Invalid focusId provided.");
-  }
+  const focusId = parseFocusId(input.focusId);
+  const { coarseRegion, category } = input;
 
   const userRef = firestore.collection("users").doc(uid);
   const focusRef = firestore.collection("communityFocus").doc(focusId);
   const participantRef = focusRef.collection("participants").doc(uid);
+  const activityRef = firestore.collection("communityActivity").doc(`${focusId}_${uid}`);
 
   return await firestore.runTransaction(async (tx) => {
     const userDoc = await tx.get(userRef);
@@ -74,11 +190,24 @@ export async function joinCommunityFocus(
       };
     }
 
+    const username = typeof userData?.username === "string" && userData.username.trim()
+      ? userData.username.trim()
+      : "coven_seeker";
+
     // Idempotent creation
     tx.set(participantRef, {
       joinedAt: Timestamp.fromMillis(nowMillis),
-      coarseRegion: typeof coarseRegion === "string" ? coarseRegion.slice(0, 32) : null,
-      category: typeof category === "string" ? category.slice(0, 32) : "general",
+      coarseRegion: typeof coarseRegion === "string" ? coarseRegion.trim().slice(0, 32) : null,
+      category: typeof category === "string" && category.trim() ? category.trim().slice(0, 32) : "general",
+    });
+
+    // Sanitized server-generated activity row (no free text, no exact location, TTL-bounded).
+    tx.set(activityRef, {
+      focusId,
+      username,
+      actionType: "spark_ignited",
+      createdAt: Timestamp.fromMillis(nowMillis),
+      expiresAt: Timestamp.fromMillis(nowMillis + ACTIVITY_TTL_MILLIS),
     });
 
     tx.update(focusRef, {

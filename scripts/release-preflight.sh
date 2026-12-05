@@ -44,7 +44,7 @@ forbid_grep '^\s*implementation\(libs\.firebase\.appcheck\.debug\)' app/build.gr
 require_grep 'PlayIntegrityAppCheckProviderFactory'   app/src/release/kotlin/com/jaimesorrow/wiccan/appcheck/ReleaseAppCheckModule.kt   'release builds use Play Integrity App Check'
 
 require_grep 'const CALLABLE_OPTIONS = \{ enforceAppCheck: process\.env\.FUNCTIONS_EMULATOR !== "true" \};' functions/src/index.ts   'App Check is disabled only by the Functions emulator runtime'
-for fn in getTodayContent verifyPurchase registerDeviceToken unregisterDeviceToken updateTimeZone setNotificationsEnabled acceptTerms deleteUserData; do
+for fn in getTodayContent verifyPurchase registerDeviceToken unregisterDeviceToken updateTimeZone setNotificationsEnabled acceptTerms deleteUserData getActiveCommunityFocusCallable joinCommunityFocusCallable heartbeatCommunityPresenceCallable leaveCommunityPresenceCallable createForumPostCallable listActiveForumPostsCallable deleteOwnForumPostCallable reportCommunityContentCallable blockCommunityUserCallable unblockCommunityUserCallable; do
   if grep -Eq "export const ${fn} = onCall\\(CALLABLE_OPTIONS" functions/src/index.ts; then
     pass "${fn} uses production-enforced App Check options"
   else
@@ -80,18 +80,59 @@ require_grep 'tools:node="remove"' app/src/main/AndroidManifest.xml   'default W
 require_grep 'WorkManager\.initialize\(this, workManagerConfiguration\)'   app/src/main/kotlin/com/jaimesorrow/wiccan/WiccanApplication.kt   'WorkManager uses the Hilt-aware configuration'
 
 require_grep 'const val TERMS = 7' app/src/main/kotlin/com/jaimesorrow/wiccan/domain/model/PolicyVersions.kt   'Android uses current Terms version 7'
-require_grep 'const val PRIVACY = 8' app/src/main/kotlin/com/jaimesorrow/wiccan/domain/model/PolicyVersions.kt   'Android uses current Privacy version 8'
+require_grep 'const val PRIVACY = 9' app/src/main/kotlin/com/jaimesorrow/wiccan/domain/model/PolicyVersions.kt   'Android uses current Privacy version 9'
 require_grep 'CURRENT_TERMS_VERSION = 7' functions/src/policyVersions.ts   'Functions uses current Terms version 7'
-require_grep 'CURRENT_PRIVACY_VERSION = 8' functions/src/policyVersions.ts   'Functions uses current Privacy version 8'
-require_grep 'termsVersion: 7, privacyVersion: 8' scripts/e2e-emulator.mjs   'emulator acceptance uses current policy versions'
+require_grep 'CURRENT_PRIVACY_VERSION = 9' functions/src/policyVersions.ts   'Functions uses current Privacy version 9'
+require_grep 'termsVersion: 7, privacyVersion: 9' scripts/e2e-emulator.mjs   'emulator acceptance uses current policy versions'
 require_grep "acceptedTermsVersion', 0\) == 7" firestore.rules   'Firestore rules require current Terms version 7'
-require_grep "acceptedPrivacyVersion', 0\) == 8" firestore.rules   'Firestore rules require current Privacy version 8'
+require_grep "acceptedPrivacyVersion', 0\) == 9" firestore.rules   'Firestore rules require current Privacy version 9'
 require_grep 'LegalDocumentId\.TERMS' app/src/main/kotlin/com/jaimesorrow/wiccan/ui/auth/SignInScreen.kt   'Terms are reachable before account creation'
 require_grep 'LegalDocumentId\.CONTENT_SAFETY' app/src/main/kotlin/com/jaimesorrow/wiccan/ui/policy/PolicyAcceptanceScreen.kt   'policy gate exposes Content & Safety guidance'
 require_grep 'onTermsClick' app/src/main/kotlin/com/jaimesorrow/wiccan/ui/paywall/PaywallScreen.kt   'paywall exposes Terms beside subscription offer'
 require_grep 'onContentSafetyClick' app/src/main/kotlin/com/jaimesorrow/wiccan/ui/settings/SettingsScreen.kt   'Settings exposes permanent safety guidance'
 require_grep 'onPotionSafetyClick' app/src/main/kotlin/com/jaimesorrow/wiccan/ui/settings/SettingsScreen.kt   'Settings exposes dedicated potion safety guidance'
 require_grep '^# Google Play release compliance — Wiccan$' docs/PLAY_CONSOLE_READINESS.md   'Wiccan-specific Play compliance audit exists'
+
+if [[ -f docs/PLAY_STORE_LISTING.md ]] && command -v python3 >/dev/null 2>&1; then
+  if python3 - <<'PY'
+import re
+from pathlib import Path
+
+text = Path("docs/PLAY_STORE_LISTING.md").read_text(encoding="utf-8")
+app_name = re.search(r"\|\s*App name\s*\|\s*`([^`]+)`\s*\|", text)
+short_m = re.search(r"### Short description\s*\n\s*\n((?:>.*\n?)+)", text)
+full_m = re.search(r"### Full description\s*\n\s*\n((?:>.*\n?)+)", text)
+if not (app_name and short_m and full_m):
+    raise SystemExit("Missing store listing fields in docs/PLAY_STORE_LISTING.md")
+
+def unwrap(block: str) -> str:
+    lines = [line.lstrip("> ").rstrip() for line in block.strip().splitlines()]
+    paragraphs = []
+    cur = []
+    for line in lines:
+        if line == "":
+            if cur:
+                paragraphs.append(" ".join(cur))
+                cur = []
+        else:
+            cur.append(line)
+    if cur:
+        paragraphs.append(" ".join(cur))
+    return "\n\n".join(paragraphs)
+
+name_val = app_name.group(1).strip()
+short_val = unwrap(short_m.group(1))
+full_val = unwrap(full_m.group(1))
+assert 0 < len(name_val) <= 30, f"App name length {len(name_val)} > 30"
+assert 0 < len(short_val) <= 80, f"Short description length {len(short_val)} > 80"
+assert 0 < len(full_val) <= 4000, f"Full description length {len(full_val)} > 4000"
+PY
+  then
+    pass 'Play Store listing fields stay within 30 / 80 / 4000 character limits'
+  else
+    fail 'Play Store listing fields stay within 30 / 80 / 4000 character limits'
+  fi
+fi
 
 if grep -Fq 'https://wiccan.app/privacy' app/src/main/kotlin/com/jaimesorrow/wiccan/core/config/PolicyUrls.kt; then
   warn 'public legal/support URLs are placeholders; Play submission remains blocked'

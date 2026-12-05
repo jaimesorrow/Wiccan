@@ -500,8 +500,8 @@
     <string name="coven_sparks_count">%1$d centelhas acesas no mundo</string>
     <string name="coven_ignite_spark_button">Acenda sua centelha e defina sua intenção</string>
     <string name="coven_spark_ignited">Sua centelha de intenção está acesa</string>
-    <string name="coven_privacy_title">Privacidade sagrada e anonimato</string>
-    <string name="coven_privacy_desc">A participação no altar do coven compartilha apenas contagens globais anônimas. Coordenadas exatas e identidades pessoais nunca são transmitidas.</string>
+    <string name="coven_privacy_title">Privacidade sagrada</string>
+    <string name="coven_privacy_desc">Seu nome de usuário aparece nas publicações do fórum e na atividade. Seu nome real nunca é exibido. A presença no globo aparece como pontos anônimos.</string>
     <string name="coven_ambient_candle_title">Chama da vela do altar</string>
     <string name="coven_ambient_candle_playing">Som ambiente de vela em reprodução</string>
     <string name="coven_ambient_candle_muted">Som ambiente de vela silenciado</string>
@@ -515,4 +515,75 @@
     <string name="coven_forum_post_hint">Compartilhe uma intenção ou reflexão com o círculo…</string>
     <string name="coven_forum_post_button">Publicar no círculo</string>
     <string name="coven_forum_concealed_author">Buscador do coven · @%1$s</string>
+
+    <!-- Cabinet persisted inventory & section headers -->
+    <string name="cabinet_herbs_index_title">Índice de ervas e botânicos</string>
+    <string name="cabinet_crystals_index_title">Índice de cristais e pedras</string>
+    <string name="cabinet_inventory_header">Inventário do seu gabinete</string>
+
+    <!-- Spell Crafting persistence, Flow Mode steps, and traditional correspondences -->
+    <string name="spellcraft_saved_spells_header">Feitiços pessoais salvos</string>
+    <string name="spellcraft_saved_spells_empty">Os feitiços que você criar e salvar neste dispositivo aparecerão aqui.</string>
+    <string name="spellcraft_new_spell_button">Novo feitiço</string>
+    <string name="spellcraft_delete_spell_button">Remover</string>
+    <string name="spellcraft_saved_confirmation">Feitiço salvo no seu grimório pessoal neste dispositivo.</string>
+    <string name="spellcraft_flow_step_1_title">Passo I de IV: Aterrar e preparar</string>
+    <string name="spellcraft_flow_step_1_prompt">Acalme a respiração, organize seu espaço e traga suas ferramentas e intenção escrita para um foco sereno.</string>
+    <string name="spellcraft_flow_step_2_title">Passo II de IV: A intenção</string>
+    <string name="spellcraft_flow_step_2_prompt">Mantenha sua intenção clara na mente sem pressa. Observe o ritmo da respiração enquanto a vela queima.</string>
+    <string name="spellcraft_flow_step_3_title">Passo III de IV: Pronunciar as palavras</string>
+    <string name="spellcraft_flow_step_3_prompt">Leia ou pronuncie seu encantamento em voz alta sem pressa, deixando cada frase repousar em silêncio.</string>
+    <string name="spellcraft_flow_step_4_title">Passo IV de IV: Encerrar e aterrar</string>
+    <string name="spellcraft_flow_step_4_prompt">Apague a vela com segurança, encerre o círculo e registre suas reflexões no seu diário.</string>
+    <string name="spellcraft_flow_complete_button">Concluir ritual</string>
+    <string name="spellcraft_flow_pause_timer">Pausar tempo</string>
+    <string name="spellcraft_flow_resume_timer">Retomar tempo</string>
+    <string name="spellcraft_flow_reset_timer">Reiniciar</string>
+    <string name="spellcraft_correspondence_disclaimer">Correspondências tradicionais do folclore apenas para reflexão; nenhum resultado é garantido.</string>
+    <string name="spellcraft_suggestion_protection_botanical">Botânico: Alecrim ou erva-de-são-joão (ervas tradicionais de proteção)</string>
+    <string name="spellcraft_suggestion_protection_crystal">Cristal: Turmalina negra ou quartzo fumê (aterramento e limites)</string>
+    <string name="spellcraft_suggestion_protection_moon">Momento: Lua minguante ou lua escura (limpeza e proteção)</string>
+    <string name="spellcraft_suggestion_peace_botanical">Botânico: Lavanda ou camomila (calma e descanso tranquilo)</string>
+    <string name="spellcraft_suggestion_peace_crystal">Cristal: Ametista ou quartzo rosa (quietude serena)</string>
+    <string name="spellcraft_suggestion_peace_moon">Momento: Lua gibosa minguante ou balsâmica (relaxamento)</string>
+    <string name="spellcraft_suggestion_clarity_botanical">Botânico: Artemísia ou louro (foco e reflexão)</string>
+    <string name="spellcraft_suggestion_clarity_crystal">Cristal: Quartzo transparente ou lápis-lazúli (discernimento)</string>
+    <string name="spellcraft_suggestion_clarity_moon">Momento: Lua cheia (iluminação e clareza)</string>
+    <string name="spellcraft_suggestion_abundance_botanical">Botânico: Tomilho ou olíbano (renovação constante)</string>
+    <string name="spellcraft_suggestion_abundance_crystal">Cristal: Citrino ou olho de tigre (impulso prático)</string>
+    <string name="spellcraft_suggestion_abundance_moon">Momento: Lua crescente ou quarto crescente (construção)</string>
+
+    <!-- Coven live presence, activity, and UGC safety controls -->
+    <string name="coven_presence_count">%1$d praticantes presentes no altar agora</string>
+    <string name="coven_presence_count_capped">%1$d+ praticantes presentes no altar (amostra)</string>
+    <string name="coven_presence_empty">Nenhuma outra centelha ativa neste momento — você mantém a chama acesa.</string>
+    <string name="coven_focus_inactive_title">Quietude entre círculos</string>
+    <string name="coven_focus_inactive_desc">Nenhum foco global está ativo no momento. Volte em breve quando o próximo círculo sazonal abrir.</string>
+    <string name="coven_recent_activity_header">Centelhas recentes do círculo</string>
+    <string name="coven_activity_spark_ignited">@%1$s acendeu uma centelha no altar</string>
+    <string name="coven_forum_empty">Ainda não há publicações no círculo. Compartilhe a primeira reflexão acima.</string>
+    <string name="coven_forum_loading">Reunindo reflexões do círculo…</string>
+    <string name="coven_forum_load_more">Carregar publicações mais antigas</string>
+    <string name="coven_forum_delete_post">Excluir</string>
+    <string name="coven_forum_report_post">Denunciar</string>
+    <string name="coven_forum_block_user">Bloquear</string>
+    <string name="coven_forum_report_dialog_title">Denunciar publicação para revisão</string>
+    <string name="coven_forum_report_reason_harassment">Assédio ou abuso</string>
+    <string name="coven_forum_report_reason_hate_speech">Discurso de ódio</string>
+    <string name="coven_forum_report_reason_spam">Spam ou solicitação</string>
+    <string name="coven_forum_report_reason_unsafe_advice">Conselho inseguro ou prejudicial</string>
+    <string name="coven_forum_report_reason_other">Outro motivo</string>
+    <string name="coven_forum_report_submitted">Obrigado. Esta publicação foi enviada para revisão de moderação.</string>
+    <string name="coven_forum_report_quarantined">Esta publicação foi ocultada enquanto aguarda revisão de moderação.</string>
+    <string name="coven_forum_post_deleted">Sua publicação foi removida.</string>
+    <string name="coven_forum_user_blocked">Você bloqueou @%1$s. As publicações dessa conta agora ficam ocultas.</string>
+    <string name="coven_forum_block_confirm_title">Bloquear @%1$s?</string>
+    <string name="coven_forum_block_confirm_body">As publicações de @%1$s serão ocultadas imediatamente do seu fórum do coven.</string>
+    <string name="coven_forum_block_confirm_action">Bloquear membro</string>
+    <string name="coven_subscription_required_title">Wiccan Premium necessário</string>
+    <string name="coven_subscription_required_body">É necessária uma assinatura ativa ou avaliação gratuita do Wiccan para participar do círculo do coven e do fórum.</string>
+    <string name="coven_subscription_open_paywall">Ver opções de assinatura</string>
+    <string name="coven_retry_button">Tentar novamente</string>
+    <string name="coven_volume_label">Volume da vela</string>
+    <string name="coven_just_now">Agora mesmo</string>
 </resources>

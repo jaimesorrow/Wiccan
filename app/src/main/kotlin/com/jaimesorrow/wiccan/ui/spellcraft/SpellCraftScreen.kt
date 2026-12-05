@@ -33,20 +33,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jaimesorrow.wiccan.domain.model.PersonalSpell
 import com.jaimesorrow.wiccan.ui.brand.WiccanEmblem
 import com.jaimesorrow.wiccan.ui.theme.GrimoireFloralBackdrop
 import com.jaimesorrow.wiccan.ui.theme.GrimoireOrnamentalDivider
@@ -54,24 +52,59 @@ import com.jaimesorrow.wiccan.ui.theme.MidnightGrimoireTheme
 import com.jaimesorrow.wiccan.ui.theme.WiccanPaletteColors
 import com.wiccan.app.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Spell Crafting & Ritual Flow Mode experience screen.
- * Displays an esoteric spell map diagram, customizable spell card, intention correspondence suggestions,
- * and a full Step-by-Step Flow Mode with waveform spoken chant tracking and ritual countdown timer.
+ * Persists personal spells per signed-in account in Room, offers dynamic traditional
+ * folklore correspondences, and gates step-by-step Ritual Flow Mode on verified entitlement.
  */
 @Composable
 fun SpellCraftScreen(
     onBack: () -> Unit,
     onOpenPaywall: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: SpellCraftViewModel = hiltViewModel(),
 ) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    SpellCraftScreenContent(
+        state = state,
+        effects = viewModel.effects,
+        onEvent = viewModel::onEvent,
+        onBack = onBack,
+        onOpenPaywall = onOpenPaywall,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun SpellCraftScreenContent(
+    state: SpellCraftUiState,
+    effects: Flow<SpellCraftUiEffect> = emptyFlow(),
+    onEvent: (SpellCraftUiEvent) -> Unit,
+    onBack: () -> Unit,
+    onOpenPaywall: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LaunchedEffect(effects) {
+        effects.collect { effect ->
+            when (effect) {
+                SpellCraftUiEffect.OpenPaywall -> onOpenPaywall()
+            }
+        }
+    }
+
+    LaunchedEffect(state.inFlowMode, state.isFlowTimerRunning) {
+        if (state.inFlowMode && state.isFlowTimerRunning) {
+            while (true) {
+                delay(1000L)
+                onEvent(SpellCraftUiEvent.TickFlowTimer)
+            }
+        }
+    }
+
     MidnightGrimoireTheme {
-        var spellTitle by remember { mutableStateOf("") }
-        var spellIntention by remember { mutableStateOf("") }
-        var spellIncantation by remember { mutableStateOf("") }
-        var savedMessage by remember { mutableStateOf<String?>(null) }
-        var inFlowMode by remember { mutableStateOf(false) }
         val scrollState = rememberScrollState()
 
         Box(
@@ -82,11 +115,19 @@ fun SpellCraftScreen(
         ) {
             GrimoireFloralBackdrop(Modifier.fillMaxSize())
 
-            if (inFlowMode) {
-                // Interactive Ritual Flow Mode overlay
+            if (state.inFlowMode) {
                 RitualFlowModeView(
-                    onExit = { inFlowMode = false },
-                    onOpenPaywall = onOpenPaywall,
+                    stepIndex = state.flowStepIndex,
+                    elapsedSeconds = state.flowElapsedSeconds,
+                    isTimerRunning = state.isFlowTimerRunning,
+                    spellTitle = state.title,
+                    spellIntention = state.intention,
+                    spellIncantation = state.incantation,
+                    onPrevious = { onEvent(SpellCraftUiEvent.PreviousFlowStep) },
+                    onAdvance = { onEvent(SpellCraftUiEvent.AdvanceFlowStep) },
+                    onToggleTimer = { onEvent(SpellCraftUiEvent.ToggleFlowTimer) },
+                    onResetTimer = { onEvent(SpellCraftUiEvent.ResetFlowTimer) },
+                    onExit = { onEvent(SpellCraftUiEvent.ExitFlowMode) },
                 )
             } else {
                 Column(
@@ -104,7 +145,7 @@ fun SpellCraftScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = stringResource(R.string.back),
+                            text = stringResource(R.string.settings_back),
                             color = WiccanPaletteColors.Grimoire.Gold,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier
@@ -130,34 +171,43 @@ fun SpellCraftScreen(
 
                     GrimoireOrnamentalDivider(modifier = Modifier.padding(horizontal = 8.dp))
 
-                    // 5.1 Esoteric Spell Map Diagram
                     SpellMapDiagramCard()
 
-                    // 5.3 Editable Spell Card
+                    // Editable Spell Card (account-scoped local Room storage)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                color = WiccanPaletteColors.Grimoire.Surface,
-                                shape = RoundedCornerShape(8.dp),
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = WiccanPaletteColors.Grimoire.Border,
-                                shape = RoundedCornerShape(8.dp),
-                            )
+                            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+                            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.spellcraft_card_header),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = WiccanPaletteColors.Grimoire.Gold,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.spellcraft_card_header),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = WiccanPaletteColors.Grimoire.Gold,
+                            )
+                            if (state.editingSpellId != null) {
+                                Text(
+                                    text = stringResource(R.string.spellcraft_new_spell_button),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = WiccanPaletteColors.Grimoire.Gold,
+                                    modifier = Modifier
+                                        .clickable { onEvent(SpellCraftUiEvent.StartNewSpell) }
+                                        .padding(4.dp)
+                                        .testTag("spellcraft-new-button"),
+                                )
+                            }
+                        }
 
                         OutlinedTextField(
-                            value = spellTitle,
-                            onValueChange = { spellTitle = it },
+                            value = state.title,
+                            onValueChange = { onEvent(SpellCraftUiEvent.TitleChanged(it)) },
                             label = { Text(stringResource(R.string.spellcraft_field_title)) },
                             modifier = Modifier.fillMaxWidth().testTag("spellcraft-input-title"),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -170,8 +220,8 @@ fun SpellCraftScreen(
                         )
 
                         OutlinedTextField(
-                            value = spellIntention,
-                            onValueChange = { spellIntention = it },
+                            value = state.intention,
+                            onValueChange = { onEvent(SpellCraftUiEvent.IntentionChanged(it)) },
                             label = { Text(stringResource(R.string.spellcraft_field_intention)) },
                             modifier = Modifier.fillMaxWidth().testTag("spellcraft-input-intention"),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -183,8 +233,8 @@ fun SpellCraftScreen(
                         )
 
                         OutlinedTextField(
-                            value = spellIncantation,
-                            onValueChange = { spellIncantation = it },
+                            value = state.incantation,
+                            onValueChange = { onEvent(SpellCraftUiEvent.IncantationChanged(it)) },
                             label = { Text(stringResource(R.string.spellcraft_field_incantation)) },
                             modifier = Modifier.fillMaxWidth().height(120.dp).testTag("spellcraft-input-incantation"),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -195,52 +245,59 @@ fun SpellCraftScreen(
                             ),
                         )
 
-                        // 5.4 Intent Amplification Correspondence Notes
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(6.dp),
+                        // Intent-based traditional correspondence suggestions (gated for premium)
+                        if (state.isPremium) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        color = WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(6.dp),
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.4f),
+                                        shape = RoundedCornerShape(6.dp),
+                                    )
+                                    .padding(10.dp)
+                                    .testTag("spellcraft-correspondences"),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.spellcraft_suggestions_header),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = WiccanPaletteColors.Grimoire.Gold,
                                 )
-                                .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.spellcraft_suggestions_header),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = WiccanPaletteColors.Grimoire.Gold,
-                            )
-                            Text(
-                                text = stringResource(R.string.spellcraft_suggestion_botanical),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WiccanPaletteColors.Grimoire.Muted,
-                            )
-                            Text(
-                                text = stringResource(R.string.spellcraft_suggestion_crystal),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WiccanPaletteColors.Grimoire.Muted,
-                            )
-                            Text(
-                                text = stringResource(R.string.spellcraft_suggestion_moon),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WiccanPaletteColors.Grimoire.Muted,
-                            )
+                                Text(
+                                    text = stringResource(state.correspondences.botanicalRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = WiccanPaletteColors.Grimoire.Muted,
+                                )
+                                Text(
+                                    text = stringResource(state.correspondences.crystalRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = WiccanPaletteColors.Grimoire.Muted,
+                                )
+                                Text(
+                                    text = stringResource(state.correspondences.moonRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = WiccanPaletteColors.Grimoire.Muted,
+                                )
+                                Text(
+                                    text = stringResource(R.string.spellcraft_correspondence_disclaimer),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = WiccanPaletteColors.Grimoire.Muted.copy(alpha = 0.8f),
+                                )
+                            }
                         }
 
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    color = WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.18f),
-                                    shape = RoundedCornerShape(6.dp),
-                                )
+                                .background(WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
                                 .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(6.dp))
-                                .clickable {
-                                    if (spellTitle.isNotBlank()) {
-                                        savedMessage = "Spell etched into personal grimoire."
-                                    }
+                                .clickable(enabled = state.title.isNotBlank()) {
+                                    onEvent(SpellCraftUiEvent.SaveSpell)
                                 }
                                 .padding(14.dp)
                                 .testTag("spellcraft-save-button"),
@@ -253,28 +310,29 @@ fun SpellCraftScreen(
                             )
                         }
 
-                        savedMessage?.let { msg ->
+                        if (state.showSavedBanner) {
                             Text(
-                                text = msg,
+                                text = stringResource(R.string.spellcraft_saved_confirmation),
                                 color = WiccanPaletteColors.Grimoire.Gold,
                                 style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.testTag("spellcraft-saved-message"),
                             )
                         }
                     }
 
-                    // 5.2 Flow Mode entry section
+                    // Saved Personal Spells List
+                    SavedPersonalSpellsCard(
+                        spells = state.savedSpells,
+                        onSelectSpell = { onEvent(SpellCraftUiEvent.SelectSavedSpell(it)) },
+                        onDeleteSpell = { onEvent(SpellCraftUiEvent.DeleteSavedSpell(it)) },
+                    )
+
+                    // Flow Mode entry section (entitlement-gated)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                color = WiccanPaletteColors.Grimoire.Surface,
-                                shape = RoundedCornerShape(8.dp),
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(8.dp),
-                            )
+                            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+                            .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -292,43 +350,40 @@ fun SpellCraftScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .background(
-                                        color = WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f),
-                                        shape = RoundedCornerShape(6.dp),
+                            if (state.isPremium) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .background(WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
+                                        .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(6.dp))
+                                        .clickable { onEvent(SpellCraftUiEvent.RequestFlowMode) }
+                                        .padding(12.dp)
+                                        .testTag("spellcraft-enter-flow-mode"),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.spellcraft_enter_flow_mode),
+                                        color = WiccanPaletteColors.Grimoire.Gold,
+                                        style = MaterialTheme.typography.labelMedium,
                                     )
-                                    .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(6.dp))
-                                    .clickable { inFlowMode = true }
-                                    .padding(12.dp)
-                                    .testTag("spellcraft-enter-flow-mode"),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.spellcraft_enter_flow_mode),
-                                    color = WiccanPaletteColors.Grimoire.Gold,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .background(
-                                        color = WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.25f),
-                                        shape = RoundedCornerShape(6.dp),
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .background(WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+                                        .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(6.dp))
+                                        .clickable(onClick = onOpenPaywall)
+                                        .padding(12.dp)
+                                        .testTag("spellcraft-flow-mode-gate"),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.spellcraft_flow_mode_button),
+                                        color = WiccanPaletteColors.Grimoire.Gold,
+                                        style = MaterialTheme.typography.labelMedium,
                                     )
-                                    .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(6.dp))
-                                    .clickable(onClick = onOpenPaywall)
-                                    .padding(12.dp)
-                                    .testTag("spellcraft-flow-mode-gate"),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.spellcraft_flow_mode_button),
-                                    color = WiccanPaletteColors.Grimoire.Gold,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
+                                }
                             }
                         }
                     }
@@ -338,24 +393,81 @@ fun SpellCraftScreen(
     }
 }
 
-/**
- * 5.1 Wide-angled esoteric Spell Map Diagram:
- * Incantation (circled) -> Timing (circled with moon glyph) -> Botanicals (circled with lavender drawing) -> Crystals.
- */
+@Composable
+private fun SavedPersonalSpellsCard(
+    spells: List<PersonalSpell>,
+    onSelectSpell: (PersonalSpell) -> Unit,
+    onDeleteSpell: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .padding(16.dp)
+            .testTag("spellcraft-saved-list"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.spellcraft_saved_spells_header),
+            style = MaterialTheme.typography.titleMedium,
+            color = WiccanPaletteColors.Grimoire.Gold,
+        )
+        if (spells.isEmpty()) {
+            Text(
+                text = stringResource(R.string.spellcraft_saved_spells_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = WiccanPaletteColors.Grimoire.Muted,
+            )
+        } else {
+            spells.forEach { spell ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(WiccanPaletteColors.Grimoire.Background.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                        .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                        .clickable { onSelectSpell(spell) }
+                        .padding(10.dp)
+                        .testTag("spellcraft-saved-item-${spell.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = spell.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = WiccanPaletteColors.Grimoire.Gold,
+                        )
+                        if (spell.intention.isNotBlank()) {
+                            Text(
+                                text = spell.intention,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WiccanPaletteColors.Grimoire.Muted,
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.spellcraft_delete_spell_button),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = WiccanPaletteColors.Grimoire.Muted,
+                        modifier = Modifier
+                            .clickable { onDeleteSpell(spell.id) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .testTag("spellcraft-delete-${spell.id}"),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SpellMapDiagramCard(modifier: Modifier = Modifier) {
+    val nodeFill = WiccanPaletteColors.Grimoire.CardFill
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = WiccanPaletteColors.Grimoire.Surface,
-                shape = RoundedCornerShape(8.dp),
-            )
-            .border(
-                width = 1.dp,
-                color = WiccanPaletteColors.Grimoire.Border,
-                shape = RoundedCornerShape(8.dp),
-            )
+            .background(WiccanPaletteColors.Grimoire.CardFill, RoundedCornerShape(8.dp))
+            .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -370,7 +482,7 @@ private fun SpellMapDiagramCard(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(130.dp)
-                .background(Color(0xFF141210), RoundedCornerShape(6.dp))
+                .background(WiccanPaletteColors.Grimoire.Raised, RoundedCornerShape(6.dp))
                 .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.4f), RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
         ) {
@@ -383,20 +495,17 @@ private fun SpellMapDiagramCard(modifier: Modifier = Modifier) {
                 val pBotanical = Offset(size.width * 0.62f, size.height * 0.72f)
                 val pCrystals = Offset(size.width * 0.84f, size.height * 0.5f)
 
-                // Connector lines
                 val pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
                 drawLine(mutedLineColor, pIncantation, pTiming, strokeWidth = 2f, pathEffect = pathEffect)
                 drawLine(mutedLineColor, pTiming, pBotanical, strokeWidth = 2f, pathEffect = pathEffect)
                 drawLine(mutedLineColor, pBotanical, pCrystals, strokeWidth = 2f, pathEffect = pathEffect)
 
-                // Nodes
                 listOf(pIncantation, pTiming, pBotanical, pCrystals).forEach { pos ->
-                    drawCircle(Color(0xFF24201A), radius = 22.dp.toPx(), center = pos)
+                    drawCircle(nodeFill, radius = 22.dp.toPx(), center = pos)
                     drawCircle(strokeColor, radius = 22.dp.toPx(), center = pos, style = Stroke(width = 1.5.dp.toPx()))
                 }
             }
 
-            // Labels overlay
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -429,22 +538,24 @@ private fun SpellMapDiagramCard(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * 5.2 Ritual Flow Mode Execution View:
- * Features Step II of IV: The Intention (Active), central celestial planet/moon overlay,
- * interactive Spoken Chant voice waveform tracking animation, Spell Timer (03:12 cadence),
- * and Previous / Advance controls.
- */
 @Composable
 private fun RitualFlowModeView(
+    stepIndex: Int,
+    elapsedSeconds: Int,
+    isTimerRunning: Boolean,
+    spellTitle: String,
+    spellIntention: String,
+    spellIncantation: String,
+    onPrevious: () -> Unit,
+    onAdvance: () -> Unit,
+    onToggleTimer: () -> Unit,
+    onResetTimer: () -> Unit,
     onExit: () -> Unit,
-    onOpenPaywall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var secondsElapsed by remember { mutableIntStateOf(192) } // 03:12 initially
     val infiniteTransition = rememberInfiniteTransition(label = "waveform-anim")
     val waveScale by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
+        initialValue = 0.35f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 800, easing = LinearEasing),
@@ -453,22 +564,30 @@ private fun RitualFlowModeView(
         label = "wave-scale",
     )
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000L)
-            secondsElapsed += 1
-        }
+    val stepTitleRes = when (stepIndex) {
+        0 -> R.string.spellcraft_flow_step_1_title
+        1 -> R.string.spellcraft_flow_step_2_title
+        2 -> R.string.spellcraft_flow_step_3_title
+        else -> R.string.spellcraft_flow_step_4_title
+    }
+    val stepPromptRes = when (stepIndex) {
+        0 -> R.string.spellcraft_flow_step_1_prompt
+        1 -> R.string.spellcraft_flow_step_2_prompt
+        2 -> R.string.spellcraft_flow_step_3_prompt
+        else -> R.string.spellcraft_flow_step_4_prompt
     }
 
-    val minutes = secondsElapsed / 60
-    val seconds = secondsElapsed % 60
+    val minutes = elapsedSeconds / 60
+    val seconds = elapsedSeconds % 60
     val timerStr = "%02d:%02d".format(minutes, seconds)
+    val isLastStep = stepIndex >= SpellCraftViewModel.TOTAL_FLOW_STEPS - 1
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0E0E0C))
-            .padding(20.dp),
+            .background(WiccanPaletteColors.Grimoire.Background)
+            .padding(20.dp)
+            .testTag("spellcraft-flow-view"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -491,36 +610,49 @@ private fun RitualFlowModeView(
                 color = WiccanPaletteColors.Grimoire.Gold,
                 style = MaterialTheme.typography.titleMedium,
                 fontFamily = FontFamily.Serif,
+                modifier = Modifier.testTag("flow-mode-timer"),
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (spellTitle.isNotBlank()) {
+                Text(
+                    text = spellTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                    fontFamily = FontFamily.Serif,
+                )
+            }
+            Text(
+                text = stringResource(stepTitleRes),
+                style = MaterialTheme.typography.headlineSmall,
+                color = WiccanPaletteColors.Grimoire.Gold,
+                fontFamily = FontFamily.Serif,
+                modifier = Modifier.testTag("flow-mode-step-title"),
+            )
+        }
 
-        // Step Header
-        Text(
-            text = stringResource(R.string.spellcraft_flow_mode_step),
-            style = MaterialTheme.typography.headlineSmall,
-            color = WiccanPaletteColors.Grimoire.Gold,
-            fontFamily = FontFamily.Serif,
-        )
-
-        // Moon illustration overlay
         Box(
             modifier = Modifier
                 .size(160.dp)
-                .background(Color(0xFF181512), CircleShape)
+                .background(WiccanPaletteColors.Grimoire.CardFill, CircleShape)
                 .border(2.dp, WiccanPaletteColors.Grimoire.Border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
+            val haloColor = WiccanPaletteColors.Grimoire.Muted
+            val ringColor = WiccanPaletteColors.Grimoire.Gold
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2, size.height / 2)
                 drawCircle(
-                    color = Color(0xFFC4B28C).copy(alpha = 0.25f),
+                    color = haloColor.copy(alpha = 0.2f),
                     radius = 65.dp.toPx(),
                     center = center,
                 )
                 drawCircle(
-                    color = WiccanPaletteColors.Grimoire.Gold,
+                    color = ringColor,
                     radius = 42.dp.toPx(),
                     center = center,
                     style = Stroke(width = 2.dp.toPx()),
@@ -533,35 +665,47 @@ private fun RitualFlowModeView(
             )
         }
 
-        // Descriptive meditation passage
-        Text(
-            text = stringResource(R.string.spellcraft_flow_mode_prompt),
-            style = MaterialTheme.typography.bodyMedium,
-            color = WiccanPaletteColors.Grimoire.Muted,
-            fontFamily = FontFamily.Serif,
+        Column(
             modifier = Modifier.padding(horizontal = 16.dp),
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(stepPromptRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = WiccanPaletteColors.Grimoire.Muted,
+                fontFamily = FontFamily.Serif,
+            )
+            if (stepIndex == 1 && spellIntention.isNotBlank()) {
+                Text(
+                    text = spellIntention,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WiccanPaletteColors.Grimoire.Text,
+                )
+            }
+            if (stepIndex == 2 && spellIncantation.isNotBlank()) {
+                Text(
+                    text = spellIncantation,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WiccanPaletteColors.Grimoire.Text,
+                    fontFamily = FontFamily.Serif,
+                )
+            }
+        }
 
-        // Spoken Chant & Waveform Visualization
+        // Cadence visual + Timer controls
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF161412), RoundedCornerShape(8.dp))
+                .background(WiccanPaletteColors.Grimoire.Raised, RoundedCornerShape(8.dp))
                 .border(1.dp, WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                 .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.spellcraft_flow_mode_chant_detected),
-                color = WiccanPaletteColors.Grimoire.Gold,
-                style = MaterialTheme.typography.labelSmall,
-            )
-            // Live waveform bars
+            val activeScale = if (isTimerRunning) waveScale else 0.35f
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(36.dp),
+                modifier = Modifier.fillMaxWidth().height(32.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -569,14 +713,37 @@ private fun RitualFlowModeView(
                     Box(
                         modifier = Modifier
                             .width(6.dp)
-                            .height((32.dp * (multiplier * waveScale)).coerceAtLeast(6.dp))
+                            .height((28.dp * (multiplier * activeScale)).coerceAtLeast(6.dp))
                             .background(WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(3.dp)),
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = if (isTimerRunning) {
+                        stringResource(R.string.spellcraft_flow_pause_timer)
+                    } else {
+                        stringResource(R.string.spellcraft_flow_resume_timer)
+                    },
+                    color = WiccanPaletteColors.Grimoire.Gold,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .clickable(onClick = onToggleTimer)
+                        .padding(6.dp)
+                        .testTag("flow-mode-toggle-timer"),
+                )
+                Text(
+                    text = stringResource(R.string.spellcraft_flow_reset_timer),
+                    color = WiccanPaletteColors.Grimoire.Muted,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .clickable(onClick = onResetTimer)
+                        .padding(6.dp)
+                        .testTag("flow-mode-reset-timer"),
+                )
+            }
         }
 
-        // Navigation Action Buttons (Previous & Advance)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -584,14 +751,27 @@ private fun RitualFlowModeView(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .border(1.dp, WiccanPaletteColors.Grimoire.Border, RoundedCornerShape(8.dp))
-                    .clickable { /* Previous Step */ }
-                    .padding(14.dp),
+                    .border(
+                        width = 1.dp,
+                        color = if (stepIndex > 0) {
+                            WiccanPaletteColors.Grimoire.Border
+                        } else {
+                            WiccanPaletteColors.Grimoire.Border.copy(alpha = 0.3f)
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                    )
+                    .clickable(enabled = stepIndex > 0, onClick = onPrevious)
+                    .padding(14.dp)
+                    .testTag("flow-mode-previous"),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.spellcraft_flow_mode_previous),
-                    color = WiccanPaletteColors.Grimoire.Gold,
+                    color = if (stepIndex > 0) {
+                        WiccanPaletteColors.Grimoire.Gold
+                    } else {
+                        WiccanPaletteColors.Grimoire.Muted.copy(alpha = 0.5f)
+                    },
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -600,12 +780,17 @@ private fun RitualFlowModeView(
                     .weight(1f)
                     .background(WiccanPaletteColors.Grimoire.Gold.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
                     .border(1.dp, WiccanPaletteColors.Grimoire.Gold, RoundedCornerShape(8.dp))
-                    .clickable { /* Advance Step */ }
-                    .padding(14.dp),
+                    .clickable(onClick = onAdvance)
+                    .padding(14.dp)
+                    .testTag("flow-mode-advance"),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.spellcraft_flow_mode_advance),
+                    text = if (isLastStep) {
+                        stringResource(R.string.spellcraft_flow_complete_button)
+                    } else {
+                        stringResource(R.string.spellcraft_flow_mode_advance)
+                    },
                     color = WiccanPaletteColors.Grimoire.Gold,
                     style = MaterialTheme.typography.labelLarge,
                 )
