@@ -34,4 +34,13 @@ Audit baseline includes merged PRs #207, #231 and #238–241. A merged callable,
 - [ ] In Play Console, upload the signed production AAB to Internal/Closed testing, configure UGC declarations (updated in `PLAY_CONSOLE_READINESS.md`), reviewer credentials, promo behavior, subscription disclosures, privacy/account deletion and store listing accuracy, and test on real devices.
 - [ ] Deploy the compatible backend before enabling client releases that invoke the new callables. Roll back by disabling/rolling back the client release while retaining compatible server APIs.
 
+## Coven staging evidence before rollout
+
+Use a confirmed non-production Firebase project, with the project ID recorded in the test evidence. The emulator checks application behavior; it does not establish that a managed composite index is serving queries or that Firestore has activated and run a TTL policy.
+
+- [ ] Record the status of the three composite indexes and the two TTL policies described above. Wait until the indexes are serving and the policies are active before taking acceptance evidence.
+- [ ] Seed one staging focus. On two test accounts, verify an eligible account can join and that retrying does not duplicate participation. Verify the other account is denied when ineligible. Capture the client build, Functions revision, project, and test timestamp without recording personal data.
+- [ ] Verify that an expired presence lease disappears from callable results even while the stored document still exists. Verify physical TTL deletion separately; it is asynchronous. Turning TTL off does not restore deleted records.
+- [ ] Verify cross-account forum visibility, denial for an ineligible account, and the report/block path before advancing the corresponding Android release.
+
 Sources: [Functions](../functions/src/index.ts), [community code](../functions/src/community), [rules](../firestore.rules), [indexes](../firestore.indexes.json), [artwork record](../content-staging/README.md), [billing and tester instructions](SUBSCRIPTION_ACCESS.md), [Play backend integration](https://developer.android.com/google/play/billing/backend), [Firestore TTL](https://firebase.google.com/docs/firestore/ttl), [Play UGC requirements](https://support.google.com/googleplay/android-developer/answer/9876937).
